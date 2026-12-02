@@ -37,7 +37,6 @@ export interface LedgerEntry {
 }
 
 interface TransactionSummary {
-  allCount: number;
   paidByYouCount: number;
   involvedCount: number;
   settledCount: number;
@@ -57,7 +56,6 @@ interface TransactionMobilePageProps {
   statusFilter: string;
   sortBy: string;
   searchQuery: string;
-  onTabChange: (tab: TxFilterTab) => void;
   onSearchChange: (value: string) => void;
   onResetFilters: () => void;
   onOpenFilters: () => void;
@@ -97,7 +95,6 @@ export default function TransactionMobilePage({
   statusFilter,
   sortBy,
   searchQuery,
-  onTabChange,
   onSearchChange,
   onResetFilters,
   onOpenFilters,
@@ -113,13 +110,6 @@ export default function TransactionMobilePage({
     statusFilter !== "ALL" && `Status: ${statusFilter}`,
     sortBy !== "RECENT" && "Sorted",
   ].filter((label): label is string => Boolean(label));
-
-  const quickTabs: Array<{ id: TxFilterTab; label: string; count: number }> = [
-    { id: "ALL", label: "All", count: summary.allCount },
-    { id: "PAID_BY_YOU", label: "Paid by you", count: summary.paidByYouCount },
-    { id: "INVOLVED", label: "Involved", count: summary.involvedCount },
-    { id: "SETTLED_UP", label: "Settled", count: summary.settledCount },
-  ];
 
   return (
     <div className="space-y-3 pb-20 sm:hidden">
@@ -163,36 +153,6 @@ export default function TransactionMobilePage({
           </p>
         </div>
       </section>
-
-      {/* One-tap quick activity tabs */}
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-        {quickTabs.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => onTabChange(tab.id)}
-              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition cursor-pointer ${
-                isActive
-                  ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
-                  : "border-slate-200 bg-white text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${
-                  isActive
-                    ? "bg-white/20 text-white"
-                    : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300"
-                }`}
-              >
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
 
       {/* Search + Filter + Export row */}
       <div className="flex items-center gap-2 rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">

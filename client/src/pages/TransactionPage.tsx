@@ -453,7 +453,6 @@ export default function TransactionPage() {
         statusFilter={statusFilter}
         sortBy={sortBy}
         searchQuery={searchQuery}
-        onTabChange={setActiveTab}
         onSearchChange={setSearchQuery}
         onResetFilters={resetAllFilters}
         onOpenFilters={openFilterModal}
