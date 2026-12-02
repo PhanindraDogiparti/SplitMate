@@ -5,7 +5,20 @@ const { ApiError } = require('../utils/errors');
 const { generateId, timestamp, generateOTP } = require('../utils/helpers');
 const config = require('../config');
 
-const OTP_STORE = new Map(); // In production, use Redis
+const OTP_TTL_MS = 10 * 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
+
+async function ensureOtpTable(db) {
+  await db.execute(`CREATE TABLE IF NOT EXISTS otp_codes (
+    email TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    otp TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (email, purpose)
+  )`);
+}
 
 async function registerUser({ email, password, name, upiId }) {
   const db = getClient();
@@ -161,54 +174,99 @@ function verifyToken(token) {
   return jwt.verify(token, config.jwt.secret);
 }
 
-function storeOTP(email, otp, purpose = 'login') {
-  const key = `${email}:${purpose}`;
-  OTP_STORE.set(key, {
-    otp,
-    purpose,
-    expiresAt: Date.now() + 10 * 60 * 1000, // 10 minutes
-    attempts: 0,
+async function storeOTP(email, otp, purpose = 'login') {
+  const db = getClient();
+  await ensureOtpTable(db);
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const normalizedPurpose = String(purpose || 'login').trim();
+  const expiresAt = Date.now() + OTP_TTL_MS;
+
+  await db.execute({
+    sql: `INSERT OR REPLACE INTO otp_codes (email, purpose, otp, expires_at, attempts, created_at)
+      VALUES (?, ?, ?, ?, 0, ?)`,
+    args: [normalizedEmail, normalizedPurpose, String(otp), expiresAt, timestamp()],
   });
 }
 
-function verifyOTP(email, otp, purpose = 'login') {
-  const key = `${email}:${purpose}`;
-  const stored = OTP_STORE.get(key);
+async function verifyOTP(email, otp, purpose = 'login') {
+  const db = getClient();
+  await ensureOtpTable(db);
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const normalizedPurpose = String(purpose || 'login').trim();
+  const normalizedOtp = String(otp || '').trim();
 
-  if (!stored) {
+  const result = await db.execute({
+    sql: 'SELECT otp, expires_at, attempts FROM otp_codes WHERE email = ? AND purpose = ?',
+    args: [normalizedEmail, normalizedPurpose],
+  });
+
+  if (result.rows.length === 0) {
     return { valid: false, error: 'OTP not found or expired' };
   }
 
-  if (Date.now() > stored.expiresAt) {
-    OTP_STORE.delete(key);
+  const stored = result.rows[0];
+  if (Date.now() > Number(stored.expires_at)) {
+    await db.execute({
+      sql: 'DELETE FROM otp_codes WHERE email = ? AND purpose = ?',
+      args: [normalizedEmail, normalizedPurpose],
+    });
     return { valid: false, error: 'OTP expired' };
   }
 
-  if (stored.attempts >= 3) {
-    OTP_STORE.delete(key);
+  if (Number(stored.attempts) >= MAX_OTP_ATTEMPTS) {
+    await db.execute({
+      sql: 'DELETE FROM otp_codes WHERE email = ? AND purpose = ?',
+      args: [normalizedEmail, normalizedPurpose],
+    });
     return { valid: false, error: 'Too many attempts' };
   }
 
-  stored.attempts += 1;
-  OTP_STORE.set(key, stored);
+  await db.execute({
+    sql: 'UPDATE otp_codes SET attempts = attempts + 1 WHERE email = ? AND purpose = ?',
+    args: [normalizedEmail, normalizedPurpose],
+  });
 
-  if (stored.otp !== otp) {
+  if (String(stored.otp) !== normalizedOtp) {
     return { valid: false, error: 'Invalid OTP' };
   }
 
-  OTP_STORE.delete(key);
+  await db.execute({
+    sql: 'DELETE FROM otp_codes WHERE email = ? AND purpose = ?',
+    args: [normalizedEmail, normalizedPurpose],
+  });
   return { valid: true };
+}
+
+async function applyPasswordReset(email, password) {
+  if (!password) {
+    throw ApiError.badRequest('New password is required');
+  }
+
+  const db = getClient();
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const passwordHash = await bcrypt.hash(password, config.bcrypt.saltRounds);
+
+  const result = await db.execute({
+    sql: 'UPDATE users SET password_hash = ?, updated_at = ? WHERE lower(email) = ?',
+    args: [passwordHash, timestamp(), normalizedEmail],
+  });
+
+  if (result.rowsAffected === 0) {
+    throw ApiError.notFound('User not found');
+  }
+
+  return { success: true, message: 'Password reset successful' };
 }
 
 async function requestOTP({ email, purpose = 'login' }) {
   const otp = generateOTP(config.otp.length);
-  storeOTP(email, otp, purpose);
+  await storeOTP(email, otp, purpose);
 
   return { success: true, message: 'OTP sent to email', otp };
 }
 
 async function verifyOTPAndAuth({ email, otp, purpose = 'login', name, password, upiId }) {
-  const verification = verifyOTP(email, otp, purpose);
+  const verification = await verifyOTP(email, otp, purpose);
 
   if (!verification.valid) {
     throw ApiError.badRequest(verification.error);
@@ -223,32 +281,20 @@ async function verifyOTPAndAuth({ email, otp, purpose = 'login', name, password,
   }
 
   if (purpose === 'reset-password') {
-    return resetPasswordWithOTP({ email, otp, password });
+    return applyPasswordReset(email, password);
   }
 
   throw ApiError.badRequest('Invalid OTP purpose');
 }
 
 async function resetPasswordWithOTP({ email, otp, password }) {
-  const verification = verifyOTP(email, otp, 'reset-password');
+  const verification = await verifyOTP(email, otp, 'reset-password');
 
   if (!verification.valid) {
     throw ApiError.badRequest(verification.error);
   }
 
-  const db = getClient();
-  const passwordHash = await bcrypt.hash(password, config.bcrypt.saltRounds);
-
-  const result = await db.execute({
-    sql: 'UPDATE users SET password_hash = ?, updated_at = ? WHERE email = ?',
-    args: [passwordHash, timestamp(), email.toLowerCase()],
-  });
-
-  if (result.rowsAffected === 0) {
-    throw ApiError.notFound('User not found');
-  }
-
-  return { success: true, message: 'Password reset successful' };
+  return applyPasswordReset(email, password);
 }
 
 module.exports = {

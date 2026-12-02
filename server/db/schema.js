@@ -86,6 +86,15 @@ module.exports = [
     expires_at TEXT NOT NULL,
     created_at TEXT NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS otp_codes (
+    email TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    otp TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (email, purpose)
+  )`,
   'CREATE INDEX IF NOT EXISTS idx_group_members_group_id ON group_members(group_id)',
   'CREATE INDEX IF NOT EXISTS idx_group_members_lower_email ON group_members(lower(email))',
   'CREATE INDEX IF NOT EXISTS idx_expenses_group_date ON expenses(group_id, expense_date DESC)',

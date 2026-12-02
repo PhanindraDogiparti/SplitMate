@@ -475,6 +475,8 @@ export default function Expenses() {
       setSuccessBanner(
         `Added "${title.trim()}" (${formatINR(totalAmount)}) to ${selectedGroup.name}`
       );
+      window.dispatchEvent(new Event("splitmate:expenses-updated"));
+      window.dispatchEvent(new Event("splitmate:notifications-refresh"));
       if (groupId && groupId !== "non_group") {
         navigate(`/groups/${groupId}`);
       } else {

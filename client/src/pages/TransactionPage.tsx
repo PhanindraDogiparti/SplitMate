@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertCircle,
@@ -16,6 +16,7 @@ import {
   FolderKanban,
   Plus,
   Receipt,
+  RefreshCw,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -23,32 +24,15 @@ import {
   X,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout";
+import TransactionMobilePage, {
+  type LedgerEntry,
+  type TxFilterTab,
+} from "./TransactionMobilePage";
 
-type TxFilterTab = "ALL" | "PAID_BY_YOU" | "INVOLVED" | "SETTLED_UP";
 type DateFilterOption = "ALL" | "TODAY" | "LAST_7_DAYS" | "THIS_MONTH" | "CUSTOM";
 type KindFilterOption = "ALL" | "EXPENSE" | "SETTLEMENT";
 type StatusFilterOption = "ALL" | "ACTIVE" | "COMPLETED" | "PENDING";
 type TxSortOption = "RECENT" | "AMOUNT_DESC" | "AMOUNT_ASC" | "IMPACT_DESC";
-
-interface LedgerEntry {
-  id: string;
-  kind: "EXPENSE" | "SETTLEMENT";
-  title: string;
-  groupName: string;
-  category: string;
-  paidBy: string;
-  paidByYou: boolean;
-  paidByYouAmount?: number;
-  totalAmount: number;
-  yourShare: number;
-  netImpact: number; // +ve = lent / received, -ve = borrowed / paid out
-  splitType?: string;
-  paymentMethod: string;
-  referenceId?: string;
-  status: "ACTIVE" | "COMPLETED" | "PENDING";
-  date: string;
-  notes?: string;
-}
 
 function formatINR(value: number): string {
   return new Intl.NumberFormat("en-IN", {
@@ -100,50 +84,76 @@ export default function TransactionPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [allTransactions, setAllTransactions] = useState<LedgerEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function fetchTransactions() {
-      try {
+  const fetchTransactions = useCallback(async (silent = false) => {
+    try {
+      if (silent) {
+        setRefreshing(true);
+      } else {
         setLoading(true);
-        setError(null);
-        const token = localStorage.getItem("splitmate_token");
-        const response = await fetch(`${API_BASE_URL}/api/v1/transactions`, {
-          headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        });
+      }
+      setError(null);
+      const token = localStorage.getItem("splitmate_token");
+      const response = await fetch(`${API_BASE_URL}/api/v1/transactions`, {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        cache: "no-store",
+      });
 
-        if (!response.ok) {
-          if (response.status === 401) {
-            throw new Error("Unauthorized. Please log in again.");
-          }
-          throw new Error("Failed to fetch transactions");
+      if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error("Unauthorized. Please log in again.");
         }
+        throw new Error("Failed to fetch transactions");
+      }
 
-        const data = await response.json();
-        if (!cancelled) {
-          setAllTransactions(Array.isArray(data?.data) ? data.data : []);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load transactions");
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+      const data = await response.json();
+      setAllTransactions(Array.isArray(data?.data) ? data.data : []);
+    } catch (err) {
+      if (!silent) {
+        setError(err instanceof Error ? err.message : "Failed to load transactions");
+      }
+    } finally {
+      if (silent) {
+        setRefreshing(false);
+      } else {
+        setLoading(false);
       }
     }
+  }, []);
 
-    fetchTransactions();
+  useEffect(() => {
+    void fetchTransactions(false);
+
+    const handleRefresh = () => void fetchTransactions(true);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void fetchTransactions(true);
+      }
+    };
+
+    window.addEventListener("splitmate:notifications-refresh", handleRefresh);
+    window.addEventListener("splitmate:expenses-updated", handleRefresh);
+    window.addEventListener("focus", handleRefresh);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void fetchTransactions(true);
+      }
+    }, 10_000);
 
     return () => {
-      cancelled = true;
+      window.removeEventListener("splitmate:notifications-refresh", handleRefresh);
+      window.removeEventListener("splitmate:expenses-updated", handleRefresh);
+      window.removeEventListener("focus", handleRefresh);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.clearInterval(timer);
     };
-  }, []);
+  }, [fetchTransactions]);
 
   const groupNames = useMemo(() => {
     const set = new Set<string>(allTransactions.map((t) => t.groupName));
@@ -394,6 +404,14 @@ export default function TransactionPage() {
             Failed to load transactions
           </h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">{error}</p>
+          <button
+            type="button"
+            onClick={() => void fetchTransactions(false)}
+            className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry
+          </button>
         </div>
       </AppLayout>
     );
@@ -405,6 +423,16 @@ export default function TransactionPage() {
       subtitle="Complete audit trail of expenses paid by you, bills you were involved in, and settled payments"
       headerActions={
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void fetchTransactions(true)}
+            disabled={refreshing}
+            aria-label="Refresh transactions"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
           <button
             type="button"
             onClick={handleExportCsv}
@@ -423,63 +451,81 @@ export default function TransactionPage() {
         </div>
       }
     >
-      <div className="space-y-4 sm:space-y-6">
-        {/* 2-per-row on mobile, 3-per-row on desktop */}
-        <section className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
-          <div className="rounded-xl border border-slate-200/90 bg-white p-3 shadow-2xs sm:rounded-2xl sm:p-5 dark:border-zinc-800 dark:bg-zinc-900">
+      <TransactionMobilePage
+        summary={summary}
+        filteredTransactions={filteredTransactions}
+        activeFilterCount={activeFilterCount}
+        activeTab={activeTab}
+        dateFilter={dateFilter}
+        selectedGroup={selectedGroup}
+        kindFilter={kindFilter}
+        statusFilter={statusFilter}
+        sortBy={sortBy}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onResetFilters={resetAllFilters}
+        onOpenFilters={openFilterModal}
+        expandedId={expandedId}
+        onToggleExpanded={(id) =>
+          setExpandedId((current) => (current === id ? null : id))
+        }
+      />
+      <div className="hidden space-y-6 sm:block">
+        <section className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+          <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="truncate text-[10px] font-bold uppercase tracking-wider text-indigo-600 sm:text-xs dark:text-indigo-400">
+              <span className="truncate text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                 Paid by You ({summary.paidByYouCount})
               </span>
-              <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 sm:flex dark:bg-indigo-950 dark:text-indigo-400">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
                 <Wallet className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-1.5 truncate font-display text-base font-extrabold text-slate-900 tabular-nums sm:mt-2.5 sm:text-2xl dark:text-white">
+            <p className="mt-2.5 truncate font-display text-2xl font-extrabold text-slate-900 tabular-nums dark:text-white">
               {formatINR(summary.totalPaidByYou)}
             </p>
-            <p className="mt-0.5 truncate text-[10px] text-slate-500 sm:mt-1 sm:text-xs dark:text-zinc-400">
+            <p className="mt-1 truncate text-xs text-slate-500 dark:text-zinc-400">
               Total out-of-pocket expenses fronted by you
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200/90 bg-white p-3 shadow-2xs sm:rounded-2xl sm:p-5 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="truncate text-[10px] font-bold uppercase tracking-wider text-rose-600 sm:text-xs dark:text-rose-400">
+              <span className="truncate text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
                 Involved In ({summary.involvedCount})
               </span>
-              <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 sm:flex dark:bg-rose-950 dark:text-rose-400">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-400">
                 <Receipt className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-1.5 truncate font-display text-base font-extrabold text-rose-600 tabular-nums sm:mt-2.5 sm:text-2xl dark:text-rose-400">
+            <p className="mt-2.5 truncate font-display text-2xl font-extrabold text-rose-600 tabular-nums dark:text-rose-400">
               {formatINR(summary.totalInvolvedShare)}
             </p>
-            <p className="mt-0.5 truncate text-[10px] text-slate-500 sm:mt-1 sm:text-xs dark:text-zinc-400">
+            <p className="mt-1 truncate text-xs text-slate-500 dark:text-zinc-400">
               Your combined share in bills paid by friends
             </p>
           </div>
 
-          <div className="col-span-2 rounded-xl border border-slate-200/90 bg-white p-3 shadow-2xs sm:rounded-2xl sm:p-5 lg:col-span-1 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="col-span-2 min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs lg:col-span-1 dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="truncate text-[10px] font-bold uppercase tracking-wider text-emerald-600 sm:text-xs dark:text-emerald-400">
+              <span className="truncate text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                 Settled Up ({summary.settledCount})
               </span>
-              <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 sm:flex dark:bg-emerald-950 dark:text-emerald-400">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
                 <ArrowLeftRight className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-1.5 truncate font-display text-base font-extrabold text-emerald-600 tabular-nums sm:mt-2.5 sm:text-2xl dark:text-emerald-400">
+            <p className="mt-2.5 truncate font-display text-2xl font-extrabold text-emerald-600 tabular-nums dark:text-emerald-400">
               {formatINR(summary.totalSettledVolume)}
             </p>
-            <p className="mt-0.5 truncate text-[10px] text-slate-500 sm:mt-1 sm:text-xs dark:text-zinc-400">
+            <p className="mt-1 truncate text-xs text-slate-500 dark:text-zinc-400">
               Direct repayments sent or received
             </p>
           </div>
         </section>
 
         {/* Search + Filter Modal Trigger Row */}
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-3 shadow-2xs sm:p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -487,26 +533,26 @@ export default function TransactionPage() {
               placeholder="Search title, group, payer..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pr-3 pl-9 text-xs outline-none transition focus:border-indigo-500 focus:bg-white sm:h-10 sm:pl-10 sm:text-sm dark:border-zinc-800 dark:bg-zinc-950"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pr-3 pl-10 text-sm outline-none transition focus:border-indigo-500 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950"
             />
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {(activeFilterCount > 0 || searchQuery.trim() !== "") && (
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 sm:h-10 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 cursor-pointer"
+                className="inline-flex h-10 items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Reset</span>
+                <span>Reset</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={openFilterModal}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition sm:h-10 sm:px-3.5 cursor-pointer ${
+              className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition cursor-pointer ${
                 activeFilterCount > 0
                   ? "border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
@@ -527,32 +573,32 @@ export default function TransactionPage() {
         {activeFilterCount > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
             {activeTab !== "ALL" && (
-              <span className="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 sm:px-2.5 sm:py-1 sm:text-[11px] dark:bg-indigo-950/70 dark:text-indigo-300">
+              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
                 View: {activeTab.replace(/_/g, " ")}
               </span>
             )}
             {dateFilter !== "ALL" && (
-              <span className="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 sm:px-2.5 sm:py-1 sm:text-[11px] dark:bg-indigo-950/70 dark:text-indigo-300">
+              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
                 Calendar: {dateFilter.replace(/_/g, " ")}
               </span>
             )}
             {selectedGroup !== "ALL" && (
-              <span className="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 sm:px-2.5 sm:py-1 sm:text-[11px] dark:bg-indigo-950/70 dark:text-indigo-300">
+              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
                 Group: {selectedGroup}
               </span>
             )}
             {kindFilter !== "ALL" && (
-              <span className="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 sm:px-2.5 sm:py-1 sm:text-[11px] dark:bg-indigo-950/70 dark:text-indigo-300">
+              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
                 Type: {kindFilter}
               </span>
             )}
             {statusFilter !== "ALL" && (
-              <span className="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 sm:px-2.5 sm:py-1 sm:text-[11px] dark:bg-indigo-950/70 dark:text-indigo-300">
+              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
                 Status: {statusFilter}
               </span>
             )}
             {sortBy !== "RECENT" && (
-              <span className="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 sm:px-2.5 sm:py-1 sm:text-[11px] dark:bg-indigo-950/70 dark:text-indigo-300">
+              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
                 Sorted
               </span>
             )}
@@ -564,7 +610,7 @@ export default function TransactionPage() {
           {filteredTransactions.length === 0 ? (
             <div className="p-10 text-center">
               <Receipt className="mx-auto h-9 w-9 text-slate-400" />
-              <h2 className="mt-2.5 font-display text-sm font-bold text-slate-900 sm:text-base dark:text-white">
+              <h2 className="mt-2.5 font-display text-base font-bold text-slate-900 dark:text-white">
                 No transactions match this filter
               </h2>
               <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
@@ -599,85 +645,43 @@ export default function TransactionPage() {
                   <div
                     key={tx.id}
                     onClick={() => setExpandedId(isExpanded ? null : tx.id)}
-                    className="px-3.5 py-2.5 transition hover:bg-slate-50/80 sm:px-6 sm:py-3.5 dark:hover:bg-zinc-800/40 cursor-pointer"
+                    className="px-6 py-3.5 transition hover:bg-slate-50/80 dark:hover:bg-zinc-800/40 cursor-pointer"
                   >
-                    {/* Mobile: Full-width title on top, involvement + group/date + amount cleanly below.
-                        Desktop (sm+): Single aligned row with generous title space. */}
-                    <div className="flex items-start gap-2.5 sm:items-center sm:justify-between sm:gap-4">
-                      <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center sm:gap-3.5">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex min-w-0 flex-1 items-center gap-3.5">
                         <div
-                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:mt-0 sm:h-9 sm:w-9 sm:rounded-xl ${
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                             isSettlement
                               ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400"
                               : tx.paidByYou
                                 ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400"
-                                : "bg-rose-50 text-rose-600 dark:bg-rose-950/70 dark:text-rose-400"
+                                : "bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-400"
                           }`}
                         >
                           {isSettlement ? (
-                            <ArrowLeftRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                            <ArrowLeftRight className="h-4 w-4" />
                           ) : tx.paidByYou ? (
-                            <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                            <ArrowUpRight className="h-4 w-4" />
                           ) : (
-                            <ArrowDownLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                            <ArrowDownLeft className="h-4 w-4" />
                           )}
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <p className="break-words text-xs font-bold leading-snug text-slate-900 sm:truncate sm:text-sm dark:text-white">
-                            {tx.title}
-                          </p>
-
-                          <div className="mt-1 flex items-center justify-between gap-2 sm:hidden">
-                            <div className="flex min-w-0 items-center gap-1.5">
-                              <span
-                                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
-                                  isSettlement
-                                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                                    : tx.paidByYou
-                                      ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-                                      : "bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300"
-                                }`}
-                              >
-                                {involvementLabel}
-                              </span>
-                              <span className="truncate text-[10px] text-slate-400">
-                                {tx.groupName} • {tx.date}
-                              </span>
-                            </div>
-
-                            <div className="flex shrink-0 items-center gap-1.5">
-                              <span
-                                className={`whitespace-nowrap font-display text-xs font-extrabold tabular-nums ${
-                                  tx.netImpact > 0
-                                    ? "text-emerald-600 dark:text-emerald-400"
-                                    : tx.netImpact < 0
-                                      ? "text-rose-600 dark:text-rose-400"
-                                      : "text-slate-700 dark:text-zinc-300"
-                                }`}
-                              >
-                                {tx.netImpact > 0
-                                  ? `+${formatINR(tx.netImpact)}`
-                                  : tx.netImpact < 0
-                                    ? `-${formatINR(Math.abs(tx.netImpact))}`
-                                    : formatINR(tx.totalAmount)}
-                              </span>
-                              <ChevronDown
-                                className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
-                                  isExpanded ? "rotate-180 text-indigo-600" : ""
-                                }`}
-                              />
-                            </div>
+                          <div className="flex min-w-0 items-center justify-between gap-2">
+                            <p className="min-w-0 truncate text-sm font-bold leading-snug text-slate-900 dark:text-white">
+                              {tx.title}
+                            </p>
                           </div>
 
-                          <div className="mt-0.5 hidden items-center gap-1.5 text-[11px] text-slate-400 sm:flex">
+                          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                 isSettlement
                                   ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
                                   : tx.paidByYou
                                     ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-                                    : "bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300"
+                                    : "bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-400"
                               }`}
                             >
                               {involvementLabel}
@@ -686,10 +690,9 @@ export default function TransactionPage() {
                               • {tx.groupName} • {tx.date}
                             </span>
                           </div>
-                        </div>
                       </div>
 
-                      <div className="hidden shrink-0 items-center gap-2.5 text-right sm:flex">
+                      <div className="flex shrink-0 items-center gap-2.5 text-right">
                         <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-zinc-800 dark:text-zinc-300">
                           {tx.groupName}
                         </span>
@@ -717,12 +720,13 @@ export default function TransactionPage() {
                         />
                       </div>
                     </div>
+                    </div>
 
                     {/* Expanded Audit Details Drawer */}
                     {isExpanded && (
                       <div
                         onClick={(e) => e.stopPropagation()}
-                        className="mt-3 space-y-3 rounded-2xl border border-slate-200/90 bg-slate-50/90 p-3.5 text-xs sm:p-4 dark:border-zinc-800 dark:bg-zinc-950"
+                        className="mt-3 space-y-3 rounded-2xl border border-slate-200/90 bg-slate-50/90 p-4 text-xs dark:border-zinc-800 dark:bg-zinc-950"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-2.5 dark:border-zinc-800">
                           <div className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-zinc-200">
@@ -750,12 +754,12 @@ export default function TransactionPage() {
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                        <div className="grid grid-cols-4 gap-2.5">
                           <div className="rounded-xl border border-slate-200/70 bg-white p-2.5 dark:border-zinc-800 dark:bg-zinc-900">
                             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                               Total Bill
                             </p>
-                            <p className="mt-0.5 font-display text-xs font-extrabold text-slate-900 tabular-nums sm:text-sm dark:text-white">
+                            <p className="mt-0.5 font-display text-sm font-extrabold text-slate-900 tabular-nums dark:text-white">
                               {formatINR(tx.totalAmount)}
                             </p>
                           </div>
@@ -764,7 +768,7 @@ export default function TransactionPage() {
                             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                               Your Share
                             </p>
-                            <p className="mt-0.5 font-display text-xs font-extrabold text-slate-900 tabular-nums sm:text-sm dark:text-white">
+                            <p className="mt-0.5 font-display text-sm font-extrabold text-slate-900 tabular-nums dark:text-white">
                               {isSettlement ? "—" : formatINR(tx.yourShare)}
                             </p>
                           </div>
@@ -786,7 +790,7 @@ export default function TransactionPage() {
                               Net Effect
                             </p>
                             <p
-                              className={`mt-0.5 font-display text-xs font-extrabold tabular-nums sm:text-sm ${
+                              className={`mt-0.5 font-display text-sm font-extrabold tabular-nums ${
                                 tx.netImpact > 0
                                   ? "text-emerald-600 dark:text-emerald-400"
                                   : tx.netImpact < 0
@@ -838,7 +842,7 @@ export default function TransactionPage() {
               })}
             </div>
           )}
-        </div>
+          </div>
       </div>
 
       {/* MOBILE-COMPATIBLE FILTER & CALENDAR MODAL */}

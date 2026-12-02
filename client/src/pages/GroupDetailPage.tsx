@@ -609,15 +609,19 @@ export default function GroupDetailsPage() {
     while (i < debtors.length && j < creditors.length) {
       const pay = Math.min(debtors[i].amount, creditors[j].amount);
       if (pay > 0.009) {
-        list.push({
-          id: `${debtors[i].id}_${creditors[j].id}`,
-          fromId: debtors[i].id,
-          fromName: debtors[i].name,
-          toId: creditors[j].id,
-          toName: creditors[j].name,
-          toUpi: creditors[j].upiId,
-          amount: Math.round(pay * 100) / 100,
-        });
+        const fromId = debtors[i].id;
+        const toId = creditors[j].id;
+        if (!currentUserMemberId || fromId === currentUserMemberId || toId === currentUserMemberId) {
+          list.push({
+            id: `${fromId}_${toId}`,
+            fromId,
+            fromName: debtors[i].name,
+            toId,
+            toName: creditors[j].name,
+            toUpi: creditors[j].upiId,
+            amount: Math.round(pay * 100) / 100,
+          });
+        }
       }
       debtors[i].amount -= pay;
       creditors[j].amount -= pay;
@@ -625,7 +629,7 @@ export default function GroupDetailsPage() {
       if (creditors[j].amount < 0.01) j++;
     }
     return list;
-  }, [membersList]);
+  }, [membersList, currentUserMemberId]);
 
   const filteredExpenses = useMemo(() => {
     const now = new Date();
@@ -861,6 +865,7 @@ export default function GroupDetailsPage() {
       );
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.message || "Failed to update transaction status.");
+      window.dispatchEvent(new Event("splitmate:expenses-updated"));
     } catch (err) {
       setGroup(previousSnapshot);
       setCelebrationToast(null);

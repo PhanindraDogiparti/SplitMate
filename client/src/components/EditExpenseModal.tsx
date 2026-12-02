@@ -321,6 +321,8 @@ export default function EditExpenseModal({
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || "Unable to update this expense.");
+      window.dispatchEvent(new Event("splitmate:expenses-updated"));
+      window.dispatchEvent(new Event("splitmate:notifications-refresh"));
       onClose();
       navigate(`/groups/${encodeURIComponent(groupId)}`, { replace: true });
       void onUpdated().catch((refreshError) => {

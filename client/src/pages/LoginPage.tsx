@@ -12,7 +12,6 @@ import {
   Mail,
   Moon,
   ShieldCheck,
-  Sparkles,
   Sun,
   Wallet,
 } from "lucide-react";
@@ -88,17 +87,11 @@ export default function LoginPage() {
       navigate("/group");
     } catch {
       setErrorMessage(
-        "Cannot reach the backend server right now. Start the server or click 'Skip login & preview Live Groups Demo' below."
+        "Cannot reach the backend server right now. Please try again shortly."
       );
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleDemoAccess = () => {
-    localStorage.setItem("splitmate_demo", "true");
-    localStorage.removeItem("splitmate_authenticated");
-    navigate("/group");
   };
 
   return (
@@ -313,18 +306,6 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
-
-            {/* Instant UI Preview / Demo Mode Footer */}
-            <div className="mt-6 border-t border-slate-100 pt-5 dark:border-zinc-800">
-              <button
-                type="button"
-                onClick={handleDemoAccess}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-2.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100/80 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70 cursor-pointer"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Skip login &amp; preview Live Groups Demo
-              </button>
-            </div>
           </motion.div>
         </div>
       </main>

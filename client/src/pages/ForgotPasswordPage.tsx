@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -6,6 +6,8 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Eye,
+  EyeOff,
   KeyRound,
   Loader2,
   Mail,
@@ -45,8 +47,11 @@ export default function ForgotPasswordPage() {
   const [step, setStep] = useState<"email" | "otp" | "reset">("email");
   const [email, setEmail] = useState("");
   const [otpDigits, setOtpDigits] = useState<string[]>(["", "", "", "", "", ""]);
+  const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -64,12 +69,74 @@ export default function ForgotPasswordPage() {
   const otp = otpDigits.join("");
 
   function handleDigitChange(index: number, rawValue: string) {
-    const digit = rawValue.replace(/\D/g, "").slice(-1);
+    const clean = rawValue.replace(/\D/g, "");
+    if (!clean) {
+      setOtpDigits((prev) => {
+        const next = [...prev];
+        next[index] = "";
+        return next;
+      });
+      return;
+    }
+
+    if (clean.length > 1) {
+      const chars = clean.slice(0, 6).split("");
+      const next = [...otpDigits];
+      if (chars.length === 6) {
+        chars.forEach((ch, idx) => {
+          next[idx] = ch;
+        });
+        setOtpDigits(next);
+        otpRefs.current[5]?.focus();
+      } else {
+        chars.forEach((ch, offset) => {
+          if (index + offset < 6) next[index + offset] = ch;
+        });
+        setOtpDigits(next);
+        otpRefs.current[Math.min(index + chars.length, 5)]?.focus();
+      }
+      return;
+    }
+
     setOtpDigits((prev) => {
       const next = [...prev];
-      next[index] = digit;
+      next[index] = clean;
       return next;
     });
+
+    if (index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  }
+
+  function handleDigitKeyDown(index: number, e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Backspace" && !otpDigits[index] && index > 0) {
+      e.preventDefault();
+      setOtpDigits((prev) => {
+        const next = [...prev];
+        next[index - 1] = "";
+        return next;
+      });
+      otpRefs.current[index - 1]?.focus();
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      e.preventDefault();
+      otpRefs.current[index - 1]?.focus();
+    } else if (e.key === "ArrowRight" && index < 5) {
+      e.preventDefault();
+      otpRefs.current[index + 1]?.focus();
+    }
+  }
+
+  function handleOtpPaste(e: React.ClipboardEvent<HTMLInputElement>) {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!pasted) return;
+    const next = ["", "", "", "", "", ""];
+    pasted.split("").forEach((ch, idx) => {
+      next[idx] = ch;
+    });
+    setOtpDigits(next);
+    otpRefs.current[Math.min(pasted.length, 5)]?.focus();
   }
 
   async function requestOtpForEmail(targetEmail: string) {
@@ -102,6 +169,7 @@ export default function ForgotPasswordPage() {
         setStep("otp");
         setResendCooldown(30);
         setInfoMessage(`6-digit OTP sent to ${normalizedEmail}. Check your inbox.`);
+        window.setTimeout(() => otpRefs.current[0]?.focus(), 80);
       } else {
         setErrorMessage(data.message || "Failed to send OTP. Please try again.");
       }
@@ -345,12 +413,13 @@ export default function ForgotPasswordPage() {
                 <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="email"
+                  autoComplete="email"
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={isLoading || otpSent}
                   required
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/80 pr-3.5 pl-10 text-sm outline-none transition focus:border-indigo-500 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950"
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-white pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:bg-zinc-900"
                 />
               </div>
 
@@ -411,13 +480,19 @@ export default function ForgotPasswordPage() {
                 {otpDigits.map((digit, idx) => (
                   <input
                     key={idx}
+                    ref={(el) => {
+                      otpRefs.current[idx] = el;
+                    }}
                     type="text"
                     inputMode="numeric"
-                    maxLength={1}
+                    autoComplete={idx === 0 ? "one-time-code" : "off"}
+                    maxLength={6}
                     aria-label={`OTP digit ${idx + 1}`}
                     value={digit}
                     onChange={(e) => handleDigitChange(idx, e.target.value)}
-                    className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/80 text-center font-display text-lg font-bold outline-none transition focus:border-indigo-500 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950"
+                    onKeyDown={(e) => handleDigitKeyDown(idx, e)}
+                    onPaste={handleOtpPaste}
+                    className="h-12 w-full rounded-xl border border-slate-200 bg-white text-center font-display text-lg font-bold text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:bg-zinc-900"
                   />
                 ))}
               </div>
@@ -426,25 +501,43 @@ export default function ForgotPasswordPage() {
                 <div className="relative">
                   <KeyRound className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
-                    type="password"
+                    type={showNewPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     placeholder="New password (min 8 characters)"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     required
-                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/80 pr-3.5 pl-10 text-sm outline-none transition focus:border-indigo-500 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950"
+                    className="h-11 w-full rounded-xl border border-slate-200 bg-white pr-11 pl-10 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:bg-zinc-900"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 cursor-pointer"
+                  >
+                    {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
 
                 <div className="relative">
                   <KeyRound className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
-                    type="password"
+                    type={showConfirmPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     placeholder="Confirm new password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required
-                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/80 pr-3.5 pl-10 text-sm outline-none transition focus:border-indigo-500 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950"
+                    className="h-11 w-full rounded-xl border border-slate-200 bg-white pr-11 pl-10 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:bg-zinc-900"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 cursor-pointer"
+                  >
+                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
               </div>
 

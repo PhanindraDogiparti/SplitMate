@@ -80,6 +80,19 @@ export default function GroupSettlementSection({
   const [manualMethod, setManualMethod] = useState("UPI");
   const [manualRefId, setManualRefId] = useState("");
 
+  const currentMember = membersList.find((m) => m.id === currentUserMemberId);
+  const canUseCustomSettle =
+    !currentUserMemberId ||
+    Math.abs(currentMember?.netBalance ?? 0) > 0.009;
+  const customFromOptions =
+    currentMember && currentMember.netBalance < -0.009
+      ? [currentMember]
+      : membersList.filter((m) => m.netBalance < -0.009);
+  const customToOptions =
+    currentMember && currentMember.netBalance > 0.009
+      ? [currentMember]
+      : membersList.filter((m) => m.netBalance > 0.009);
+
   async function handleConfirmCustomTransfer(tr: PendingTransferItem) {
     const entered = parseFloat(customPayAmount);
     if (!Number.isFinite(entered) || entered <= 0) {
@@ -164,32 +177,31 @@ export default function GroupSettlementSection({
           </h2>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (showCustomSettleForm) {
-              setShowCustomSettleForm(false);
-              return;
-            }
-            const firstDebtor = membersList.find((m) => m.netBalance < -0.009);
-            const firstCreditor = membersList.find((m) => m.netBalance > 0.009);
-            const fromId =
-              firstDebtor?.id ?? currentUserMemberId ?? membersList[0]?.id ?? "";
-            const toId =
-              firstCreditor?.id ??
-              membersList.find((m) => m.id !== fromId)?.id ??
-              "";
-            setManualFromId(fromId);
-            setManualToId(toId);
-            setShowCustomSettleForm(true);
-          }}
-          className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900 cursor-pointer"
-        >
-          {showCustomSettleForm ? "Close" : "+ Custom"}
-        </button>
+        {canUseCustomSettle && (
+          <button
+            type="button"
+            onClick={() => {
+              if (showCustomSettleForm) {
+                setShowCustomSettleForm(false);
+                return;
+              }
+              const fromId = customFromOptions[0]?.id ?? "";
+              const toId =
+                customToOptions.find((m) => m.id !== fromId)?.id ??
+                customToOptions[0]?.id ??
+                "";
+              setManualFromId(fromId);
+              setManualToId(toId);
+              setShowCustomSettleForm(true);
+            }}
+            className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900 cursor-pointer"
+          >
+            {showCustomSettleForm ? "Close" : "+ Custom"}
+          </button>
+        )}
       </div>
 
-      {showCustomSettleForm && (
+      {showCustomSettleForm && canUseCustomSettle && (
         <form
           onSubmit={handleManualSettlementSubmit}
           className="mt-3 space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-3 dark:border-indigo-800/70 dark:bg-indigo-950/30"
@@ -210,21 +222,17 @@ export default function GroupSettlementSection({
                     setManualFromId(nextFromId);
                     if (nextFromId === manualToId) {
                       setManualToId(
-                        membersList.find(
-                          (m) => m.netBalance > 0.009 && m.id !== nextFromId,
-                        )?.id ?? "",
+                        customToOptions.find((m) => m.id !== nextFromId)?.id ?? "",
                       );
                     }
                   }}
                   className="h-10 w-full appearance-none rounded-xl border border-slate-300 bg-white pr-7 pl-2.5 text-xs font-bold text-slate-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                 >
-                  {membersList
-                    .filter((m) => m.netBalance < -0.009)
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
+                  {customFromOptions.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.id === currentUserMemberId ? "You" : m.name}
+                    </option>
+                  ))}
                 </select>
                 <ChevronDown className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500 dark:text-zinc-400" />
               </div>
@@ -239,13 +247,11 @@ export default function GroupSettlementSection({
                   onChange={(e) => setManualToId(e.target.value)}
                   className="h-10 w-full appearance-none rounded-xl border border-slate-300 bg-white pr-7 pl-2.5 text-xs font-bold text-slate-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                 >
-                  {membersList
-                    .filter((m) => m.netBalance > 0.009)
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
+                  {customToOptions.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.id === currentUserMemberId ? "You" : m.name}
+                    </option>
+                  ))}
                 </select>
                 <ChevronDown className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500 dark:text-zinc-400" />
               </div>
@@ -308,10 +314,10 @@ export default function GroupSettlementSection({
         <div className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 text-center dark:border-emerald-800/60 dark:bg-emerald-950/35">
           <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-600 dark:text-emerald-400" />
           <p className="mt-2 text-sm font-bold text-emerald-900 dark:text-emerald-200">
-            Everyone is settled up!
+            You are settled up!
           </p>
           <p className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-300">
-            No pending payments between members.
+            No pending payments involving you.
           </p>
         </div>
       ) : (
