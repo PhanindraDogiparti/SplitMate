@@ -31,13 +31,7 @@ const me = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     data: {
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        upiId: user.upi_id,
-        avatarUrl: user.avatar_url,
-      },
+      user: authService.formatUserProfile(user),
     },
   });
 });
@@ -48,13 +42,7 @@ const updateProfile = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     data: {
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        upiId: user.upi_id,
-        avatarUrl: user.avatar_url,
-      },
+      user: authService.formatUserProfile(user),
     },
   });
 });
@@ -94,20 +82,22 @@ const saveProfile = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     data: {
-      user: {
-        id: result.id,
-        email: result.email,
-        name: result.name,
-        upiId: result.upi_id,
-        avatarUrl: result.avatar_url,
-      },
+      user: authService.formatUserProfile(result),
     },
   });
 });
 
 const verifyOtp = asyncHandler(async (req, res) => {
-  const { email, otp, purpose, name, password, upiId } = req.body;
-  const result = await authService.verifyOTPAndAuth({ email, otp, purpose, name, password, upiId });
+  const { email, otp, purpose, name, password, upiId, defaultCurrency } = req.body;
+  const result = await authService.verifyOTPAndAuth({
+    email,
+    otp,
+    purpose,
+    name,
+    password,
+    upiId,
+    defaultCurrency,
+  });
 
   res.json({
     success: true,

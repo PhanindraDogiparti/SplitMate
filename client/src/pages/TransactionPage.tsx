@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   AlertCircle,
   ArrowDownLeft,
@@ -14,7 +13,6 @@ import {
   Download,
   Filter,
   FolderKanban,
-  Plus,
   Receipt,
   RefreshCw,
   RotateCcw,
@@ -441,13 +439,6 @@ export default function TransactionPage() {
             <Download className="h-3.5 w-3.5" />
             Export CSV
           </button>
-          <Link
-            to="/expenses"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700"
-          >
-            <Plus className="h-4 w-4" />
-            Add Expense
-          </Link>
         </div>
       }
     >
@@ -462,9 +453,11 @@ export default function TransactionPage() {
         statusFilter={statusFilter}
         sortBy={sortBy}
         searchQuery={searchQuery}
+        onTabChange={setActiveTab}
         onSearchChange={setSearchQuery}
         onResetFilters={resetAllFilters}
         onOpenFilters={openFilterModal}
+        onExportCsv={handleExportCsv}
         expandedId={expandedId}
         onToggleExpanded={(id) =>
           setExpandedId((current) => (current === id ? null : id))
@@ -699,7 +692,7 @@ export default function TransactionPage() {
 
                         <span
                           className={`whitespace-nowrap font-display text-sm font-extrabold tabular-nums ${
-                            tx.netImpact > 0
+                            isSettlement || tx.status === "COMPLETED" || tx.netImpact > 0
                               ? "text-emerald-600 dark:text-emerald-400"
                               : tx.netImpact < 0
                                 ? "text-rose-600 dark:text-rose-400"
@@ -791,7 +784,7 @@ export default function TransactionPage() {
                             </p>
                             <p
                               className={`mt-0.5 font-display text-sm font-extrabold tabular-nums ${
-                                tx.netImpact > 0
+                                isSettlement || tx.status === "COMPLETED" || tx.netImpact > 0
                                   ? "text-emerald-600 dark:text-emerald-400"
                                   : tx.netImpact < 0
                                     ? "text-rose-600 dark:text-rose-400"

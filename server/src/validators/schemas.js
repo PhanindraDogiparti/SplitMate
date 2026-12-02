@@ -151,6 +151,7 @@ const authVerifyOtpSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   password: z.string().min(8).max(128).optional(),
   upiId: z.string().trim().max(100).optional(),
+  defaultCurrency: z.string().regex(/^[A-Z]{3}$/).optional(),
 });
 
 const authResetPasswordSchema = z.object({
@@ -163,12 +164,19 @@ const authResetPasswordSchema = z.object({
 });
 
 const profileUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
   fullName: z.string().trim().min(1).max(120).optional(),
   email: z.string().trim().email().max(254).optional(),
-  username: z.string().trim().min(1).max(120).optional(),
+  username: z.string().trim().max(120).optional(),
   phone: z.string().trim().max(50).optional(),
+  role: z.enum(['ADMIN', 'MEMBER']).optional(),
   defaultCurrency: z.string().regex(/^[A-Z]{3}$/).optional(),
   upiId: z.string().trim().max(100).optional(),
+  avatarUrl: z.string().trim().max(500).optional(),
+  notifyExpenses: z.boolean().optional(),
+  notifySettlements: z.boolean().optional(),
+  lastLogin: z.string().trim().max(100).optional(),
+  sessionId: z.string().trim().max(120).optional(),
 });
 
 function validateBody(schema) {
@@ -198,5 +206,6 @@ module.exports = {
   authRequestOtpSchema,
   authVerifyOtpSchema,
   authResetPasswordSchema,
+  profileUpdateSchema,
   validateBody,
 };

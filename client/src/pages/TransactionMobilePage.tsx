@@ -5,11 +5,13 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
+  Download,
   FolderKanban,
   Receipt,
   RotateCcw,
   Search,
   SlidersHorizontal,
+  Wallet,
 } from "lucide-react";
 
 export type TxFilterTab = "ALL" | "PAID_BY_YOU" | "INVOLVED" | "SETTLED_UP";
@@ -35,6 +37,7 @@ export interface LedgerEntry {
 }
 
 interface TransactionSummary {
+  allCount: number;
   paidByYouCount: number;
   involvedCount: number;
   settledCount: number;
@@ -54,9 +57,11 @@ interface TransactionMobilePageProps {
   statusFilter: string;
   sortBy: string;
   searchQuery: string;
+  onTabChange: (tab: TxFilterTab) => void;
   onSearchChange: (value: string) => void;
   onResetFilters: () => void;
   onOpenFilters: () => void;
+  onExportCsv: () => void;
   expandedId: string | null;
   onToggleExpanded: (id: string) => void;
 }
@@ -70,6 +75,17 @@ function formatINR(value: number): string {
   }).format(value);
 }
 
+function formatMobileDate(raw: string): string {
+  if (!raw) return "";
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  return parsed.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 export default function TransactionMobilePage({
   summary,
   filteredTransactions,
@@ -81,9 +97,11 @@ export default function TransactionMobilePage({
   statusFilter,
   sortBy,
   searchQuery,
+  onTabChange,
   onSearchChange,
   onResetFilters,
   onOpenFilters,
+  onExportCsv,
   expandedId,
   onToggleExpanded,
 }: TransactionMobilePageProps) {
@@ -96,52 +114,96 @@ export default function TransactionMobilePage({
     sortBy !== "RECENT" && "Sorted",
   ].filter((label): label is string => Boolean(label));
 
+  const quickTabs: Array<{ id: TxFilterTab; label: string; count: number }> = [
+    { id: "ALL", label: "All", count: summary.allCount },
+    { id: "PAID_BY_YOU", label: "Paid by you", count: summary.paidByYouCount },
+    { id: "INVOLVED", label: "Involved", count: summary.involvedCount },
+    { id: "SETTLED_UP", label: "Settled", count: summary.settledCount },
+  ];
+
   return (
-    <div className="space-y-3 sm:hidden">
-      <section className="grid grid-cols-3 gap-2">
-        {[
-          {
-            label: `Paid (${summary.paidByYouCount})`,
-            amount: summary.totalPaidByYou,
-            color: "text-indigo-700 dark:text-indigo-300",
-            border: "border-indigo-100 dark:border-indigo-900/60",
-          },
-          {
-            label: `Share (${summary.involvedCount})`,
-            amount: summary.totalInvolvedShare,
-            color: "text-rose-600 dark:text-rose-400",
-            border: "border-rose-200/80 dark:border-rose-900/50",
-          },
-          {
-            label: `Settled (${summary.settledCount})`,
-            amount: summary.totalSettledVolume,
-            color: "text-emerald-700 dark:text-emerald-300",
-            border: "border-emerald-100 dark:border-emerald-900/60",
-          },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className={`min-w-0 rounded-xl border ${item.border} bg-white p-2.5 shadow-2xs dark:bg-zinc-900`}
-          >
-            <p className={`truncate text-[11px] font-bold uppercase tracking-wide ${item.color}`}>
-              {item.label}
+    <div className="space-y-3 pb-20 sm:hidden">
+      {/* 2-col + full-width summary strip so currency never wraps mid-number */}
+      <section className="grid grid-cols-2 gap-2.5">
+        <div className="min-w-0 rounded-2xl border border-indigo-200/80 bg-white p-3.5 shadow-2xs dark:border-indigo-900/60 dark:bg-zinc-900">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              Paid ({summary.paidByYouCount})
+            </span>
+            <Wallet className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
+          </div>
+          <p className="mt-1.5 truncate font-display text-base font-extrabold tabular-nums text-slate-900 dark:text-white">
+            {formatINR(summary.totalPaidByYou)}
+          </p>
+        </div>
+
+        <div className="min-w-0 rounded-2xl border border-rose-200/80 bg-white p-3.5 shadow-2xs dark:border-rose-900/50 dark:bg-zinc-900">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+              Share ({summary.involvedCount})
+            </span>
+            <Receipt className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+          </div>
+          <p className="mt-1.5 truncate font-display text-base font-extrabold tabular-nums text-rose-600 dark:text-rose-400">
+            {formatINR(summary.totalInvolvedShare)}
+          </p>
+        </div>
+
+        <div className="col-span-2 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white px-3.5 py-3 shadow-2xs dark:border-emerald-900/60 dark:bg-zinc-900">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              Settled Up ({summary.settledCount})
             </p>
-            <p className={`mt-1 break-all text-xs font-extrabold leading-tight tabular-nums ${item.color}`}>
-              {formatINR(item.amount)}
+            <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-zinc-400">
+              Direct repayments sent or received
             </p>
           </div>
-        ))}
+          <p className="shrink-0 font-display text-base font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
+            {formatINR(summary.totalSettledVolume)}
+          </p>
+        </div>
       </section>
 
+      {/* One-tap quick activity tabs */}
+      <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+        {quickTabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onTabChange(tab.id)}
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition cursor-pointer ${
+                isActive
+                  ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
+                  : "border-slate-200 bg-white text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${
+                  isActive
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300"
+                }`}
+              >
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Search + Filter + Export row */}
       <div className="flex items-center gap-2 rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Search transactions"
+            placeholder="Search bills, groups, payers..."
             value={searchQuery}
             onChange={(event) => onSearchChange(event.target.value)}
-            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pr-3 pl-9 text-sm outline-none transition focus:border-indigo-500 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
+            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500"
           />
         </div>
         {(activeFilterCount > 0 || searchQuery.trim() !== "") && (
@@ -149,7 +211,7 @@ export default function TransactionMobilePage({
             type="button"
             aria-label="Reset filters and search"
             onClick={onResetFilters}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 dark:border-zinc-800 dark:text-zinc-300"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 dark:border-zinc-800 dark:text-zinc-300 cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" />
           </button>
@@ -157,19 +219,29 @@ export default function TransactionMobilePage({
         <button
           type="button"
           onClick={onOpenFilters}
-          className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold ${
+          aria-label="Open filters"
+          className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
             activeFilterCount > 0
               ? "border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
               : "border-slate-200 text-slate-700 dark:border-zinc-800 dark:text-zinc-200"
           }`}
         >
           <SlidersHorizontal className="h-4 w-4" />
-          Filters
+          <span>Filter</span>
           {activeFilterCount > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1 text-[11px] text-white">
+            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] text-white">
               {activeFilterCount}
             </span>
           )}
+        </button>
+        <button
+          type="button"
+          onClick={onExportCsv}
+          aria-label="Export CSV"
+          title="Export CSV"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:text-zinc-200 cursor-pointer"
+        >
+          <Download className="h-4 w-4" />
         </button>
       </div>
 
@@ -210,9 +282,10 @@ export default function TransactionMobilePage({
           <div className="divide-y divide-slate-100 dark:divide-zinc-800">
             {filteredTransactions.map((transaction) => {
               const isSettlement = transaction.kind === "SETTLEMENT";
+              const isSettled = isSettlement || transaction.status === "COMPLETED";
               const isExpanded = expandedId === transaction.id;
               const impactClass =
-                transaction.netImpact > 0
+                isSettled || transaction.netImpact > 0
                   ? "text-emerald-700 dark:text-emerald-300"
                   : transaction.netImpact < 0
                     ? "text-rose-600 dark:text-rose-400"
@@ -275,7 +348,7 @@ export default function TransactionMobilePage({
                               : "Involved"}
                         </span>
                         <span className="truncate text-xs text-slate-600 dark:text-zinc-400">
-                          {transaction.groupName} · {transaction.date}
+                          {transaction.groupName} · {formatMobileDate(transaction.date)}
                         </span>
                       </span>
                     </span>
@@ -346,7 +419,7 @@ export default function TransactionMobilePage({
                         ))}
                       </div>
                       <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-zinc-400">
-                        <span>Date: {transaction.date}</span>
+                        <span>Date: {formatMobileDate(transaction.date)}</span>
                         <span>Via: {transaction.paymentMethod}</span>
                         {transaction.splitType && <span>Split: {transaction.splitType}</span>}
                         {transaction.referenceId && <span>Ref: {transaction.referenceId}</span>}

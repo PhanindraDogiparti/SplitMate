@@ -21,7 +21,7 @@ router.post('/reset-password', validateBody(authResetPasswordSchema), authContro
 router.patch('/profile', authenticateToken, validateBody(profileUpdateSchema), authController.saveProfile);
 
 router.get('/me', authenticateToken, authController.me);
-router.patch('/me', authenticateToken, authController.updateProfile);
+router.patch('/me', authenticateToken, validateBody(profileUpdateSchema), authController.updateProfile);
 router.patch('/me/password', authenticateToken, authController.changePassword);
 
 module.exports = router;

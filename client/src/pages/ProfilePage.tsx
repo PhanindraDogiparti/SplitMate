@@ -4,6 +4,7 @@ import {
   Bell,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Copy,
   Globe,
@@ -129,16 +130,17 @@ export default function ProfilePage() {
       return {
         name: resolvedName,
         email: resolvedEmail,
-        upiId: profObj.upiId ?? userObj.upiId ?? "phanindra@okaxis",
+        upiId: profObj.upiId ?? userObj.upiId ?? "",
         role,
         username:
           profObj.username ||
+          userObj.username ||
           resolvedEmail.split("@")[0]?.replace(/[^a-zA-Z0-9._-]/g, "") ||
-          "phanindra",
-        phone: profObj.phone || "+91 98765 43210",
-        defaultCurrency: profObj.defaultCurrency || "INR",
-        notifyExpenses: profObj.notifyExpenses ?? true,
-        notifySettlements: profObj.notifySettlements ?? true,
+          "",
+        phone: profObj.phone ?? userObj.phone ?? "",
+        defaultCurrency: profObj.defaultCurrency || userObj.defaultCurrency || "INR",
+        notifyExpenses: profObj.notifyExpenses ?? userObj.notifyExpenses ?? true,
+        notifySettlements: profObj.notifySettlements ?? userObj.notifySettlements ?? true,
         lastLogin: session.lastLogin,
         session,
       };
@@ -147,10 +149,10 @@ export default function ProfilePage() {
       return {
         name: fallbackName,
         email: fallbackEmail,
-        upiId: "phanindra@okaxis",
+        upiId: "",
         role: "MEMBER",
-        username: "phanindra",
-        phone: "+91 98765 43210",
+        username: "",
+        phone: "",
         defaultCurrency: "INR",
         notifyExpenses: true,
         notifySettlements: true,
@@ -179,6 +181,91 @@ export default function ProfilePage() {
   useEffect(() => {
     const current = getOrCreateSessionInfo(sessionInfo);
     setSessionInfo(current);
+
+    const token = localStorage.getItem("splitmate_token");
+    if (!token) return;
+
+    let cancelled = false;
+    fetch(`${API_BASE_URL}/api/v1/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (cancelled) return;
+        const dbUser = payload?.data?.user;
+        if (!dbUser) return;
+
+        const nextName = String(dbUser.name || "");
+        const nextEmail = String(dbUser.email || "");
+        const nextUpi = String(dbUser.upiId ?? "");
+        const nextRole: MemberRole = dbUser.role === "ADMIN" ? "ADMIN" : "MEMBER";
+        const nextUsername = String(
+          dbUser.username ||
+            (nextEmail ? nextEmail.split("@")[0].replace(/[^a-zA-Z0-9._-]/g, "") : "")
+        );
+        const nextPhone = String(dbUser.phone ?? "");
+        const nextCurrency = String(dbUser.defaultCurrency || "INR");
+        const nextNotifyExpenses =
+          dbUser.notifyExpenses !== undefined ? Boolean(dbUser.notifyExpenses) : true;
+        const nextNotifySettlements =
+          dbUser.notifySettlements !== undefined ? Boolean(dbUser.notifySettlements) : true;
+
+        if (nextName) setName(nextName);
+        if (nextEmail) setEmail(nextEmail);
+        setUpiId(nextUpi);
+        setRole(nextRole);
+        setUsername(nextUsername);
+        setPhone(nextPhone);
+        setDefaultCurrency(nextCurrency);
+        setNotifyExpenses(nextNotifyExpenses);
+        setNotifySettlements(nextNotifySettlements);
+
+        const nextSession = getOrCreateSessionInfo({
+          ...current,
+          sessionId: dbUser.sessionId || current.sessionId,
+          lastLogin: dbUser.lastLogin || current.lastLogin,
+        });
+        setSessionInfo(nextSession);
+
+        try {
+          const rawUser = localStorage.getItem("splitmate_user");
+          const parsedUser = rawUser ? JSON.parse(rawUser) : {};
+          localStorage.setItem(
+            "splitmate_user",
+            JSON.stringify({
+              ...parsedUser,
+              ...dbUser,
+              fullName: nextName || parsedUser.fullName,
+            })
+          );
+          localStorage.setItem(
+            "splitmate_profile",
+            JSON.stringify({
+              name: nextName,
+              email: nextEmail,
+              upiId: nextUpi,
+              role: nextRole,
+              username: nextUsername,
+              phone: nextPhone,
+              defaultCurrency: nextCurrency,
+              notifyExpenses: nextNotifyExpenses,
+              notifySettlements: nextNotifySettlements,
+              lastLogin: nextSession.lastLogin,
+              session: nextSession,
+            })
+          );
+        } catch {
+          // ignore storage errors
+        }
+      })
+      .catch(() => {
+        // fallback to localStorage if offline
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const initials = name
@@ -220,6 +307,11 @@ export default function ProfilePage() {
             email: payload.email,
             upiId: payload.upiId,
             role: payload.role,
+            username: username.trim().toLowerCase(),
+            phone: phone.trim(),
+            defaultCurrency,
+            notifyExpenses,
+            notifySettlements,
             lastLogin: activeSession.lastLogin,
             sessionId: activeSession.sessionId,
           })
@@ -270,7 +362,7 @@ export default function ProfilePage() {
     setSaving(true);
     try {
       const token = localStorage.getItem("splitmate_token");
-      if (token && API_BASE_URL) {
+      if (token) {
         const res = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
           method: "PATCH",
           headers: {
@@ -280,29 +372,31 @@ export default function ProfilePage() {
           credentials: "include",
           body: JSON.stringify({
             ...memberPayload,
+            username: username.trim().toLowerCase(),
+            phone: phone.trim(),
+            defaultCurrency,
+            notifyExpenses,
+            notifySettlements,
             sessionId: refreshedSession.sessionId,
             lastLogin: refreshedSession.lastLogin,
           }),
         });
 
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          if (res.status !== 404 && res.status !== 405) {
-            throw new Error(data.message || "Failed to update profile on server.");
-          }
+          throw new Error(data.message || "Failed to update profile on server.");
         }
       }
 
       persistProfileLocally(memberPayload, refreshedSession);
       setSessionInfo(refreshedSession);
-      setSavedBanner("Profile, UPI details, and session state saved successfully.");
+      setSavedBanner("Profile, UPI details, and session state saved to database.");
       setTimeout(() => setSavedBanner(null), 3000);
     } catch (err) {
-      persistProfileLocally(memberPayload, refreshedSession);
       setErrorBanner(
         err instanceof Error
           ? err.message
-          : "Saved locally; server sync was unavailable."
+          : "Failed to save profile to server."
       );
     } finally {
       setSaving(false);
@@ -455,14 +549,17 @@ export default function ProfilePage() {
                 <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300">
                   Member Role
                 </label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as MemberRole)}
-                  className="mt-1.5 h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold outline-none focus:border-indigo-500 dark:border-zinc-800 dark:bg-zinc-950 cursor-pointer"
-                >
-                  <option value="MEMBER">MEMBER</option>
-                  <option value="ADMIN">ADMIN</option>
-                </select>
+                <div className="relative mt-1.5">
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value as MemberRole)}
+                    className="h-10 w-full appearance-none rounded-xl border border-slate-200 bg-white pr-9 pl-3.5 text-xs font-semibold text-slate-900 outline-none focus:border-indigo-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 cursor-pointer"
+                  >
+                    <option value="MEMBER">MEMBER</option>
+                    <option value="ADMIN">ADMIN</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                </div>
               </div>
             </div>
 
@@ -521,13 +618,14 @@ export default function ProfilePage() {
                   <select
                     value={defaultCurrency}
                     onChange={(e) => setDefaultCurrency(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-10 text-sm outline-none focus:border-indigo-500 dark:border-zinc-800 dark:bg-zinc-950 cursor-pointer"
+                    className="h-10 w-full appearance-none rounded-xl border border-slate-200 bg-white pr-9 pl-10 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 cursor-pointer"
                   >
                     <option value="INR">INR (₹) — Indian Rupee</option>
                     <option value="USD">USD ($) — US Dollar</option>
                     <option value="EUR">EUR (€) — Euro</option>
                     <option value="GBP">GBP (£) — British Pound</option>
                   </select>
+                  <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 </div>
               </div>
             </div>

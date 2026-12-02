@@ -55,6 +55,24 @@ async function initializeDatabase(db = null) {
     "UPDATE expenses SET updated_at = created_at WHERE updated_at = ''",
   );
 
+  const userColumns = await database.execute('PRAGMA table_info(users)');
+  const existingUserColNames = new Set(userColumns.rows.map((column) => column.name));
+  const userMigrations = [
+    ['role', "TEXT NOT NULL DEFAULT 'MEMBER'"],
+    ['username', 'TEXT'],
+    ['phone', 'TEXT'],
+    ['default_currency', "TEXT NOT NULL DEFAULT 'INR'"],
+    ['notify_expenses', 'INTEGER NOT NULL DEFAULT 1'],
+    ['notify_settlements', 'INTEGER NOT NULL DEFAULT 1'],
+    ['last_login', 'TEXT'],
+    ['session_id', 'TEXT'],
+  ];
+  for (const [colName, colDef] of userMigrations) {
+    if (!existingUserColNames.has(colName)) {
+      await database.execute(`ALTER TABLE users ADD COLUMN ${colName} ${colDef}`);
+    }
+  }
+
   return database;
 }
 

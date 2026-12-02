@@ -230,6 +230,7 @@ export default function RegisterPage() {
           name: fullName.trim(),
           email: cleanEmail,
           password,
+          defaultCurrency: currency,
           purpose: "register",
           otp: code,
         }),
