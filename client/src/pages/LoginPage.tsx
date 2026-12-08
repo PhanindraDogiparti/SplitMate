@@ -95,7 +95,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="min-h-screen text-slate-900 transition-colors duration-200 dark:text-zinc-100">
       {/* Top Minimal Header */}
       <header className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
@@ -122,7 +122,7 @@ export default function LoginPage() {
 
       {/* Main Responsive Container */}
       <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid w-full grid-cols-1 overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/5 lg:grid-cols-12 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/40">
+        <div className="glass-surface grid w-full grid-cols-1 overflow-hidden rounded-3xl border lg:grid-cols-12">
           {/* Left Panel: Branding & Trust Showcase */}
           <div className="hidden flex-col justify-between bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-700 p-10 text-white lg:col-span-5 lg:flex">
             <div>
@@ -294,7 +294,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-600 cursor-pointer"
+                className="btn-modern flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-60 cursor-pointer"
               >
                 {isLoading ? (
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />

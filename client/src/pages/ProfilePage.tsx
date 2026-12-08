@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   Bell,
+  BellRing,
   Check,
   CheckCircle2,
   ChevronDown,
   Clock,
   Copy,
+  Download,
   Globe,
   KeyRound,
   Loader2,
@@ -20,6 +22,14 @@ import {
   Wallet,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout";
+import {
+  getNotificationPermission,
+  isPushAlertsEnabled,
+  requestPushPermission,
+  setPushAlertsEnabled,
+  showLocalPushNotification,
+  usePWA,
+} from "../pwa/pwa";
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
@@ -177,6 +187,45 @@ export default function ProfilePage() {
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+
+  const { canInstall, isStandalone, isIOS, promptInstall } = usePWA();
+  const [pushPermission, setPushPermission] = useState(() => getNotificationPermission());
+  const [pushAlertsEnabled, setPushAlertsState] = useState(() => isPushAlertsEnabled());
+  const [testPushSent, setTestPushSent] = useState(false);
+
+  async function handleTogglePushNotifications() {
+    if (pushPermission !== "granted") {
+      const next = await requestPushPermission();
+      setPushPermission(next);
+      setPushAlertsState(next === "granted");
+      return;
+    }
+    const nextEnabled = !pushAlertsEnabled;
+    setPushAlertsEnabled(nextEnabled);
+    setPushAlertsState(nextEnabled);
+  }
+
+  async function handleSendTestPush() {
+    if (pushPermission !== "granted") {
+      const next = await requestPushPermission();
+      setPushPermission(next);
+      if (next !== "granted") return;
+      setPushAlertsState(true);
+    } else if (!pushAlertsEnabled) {
+      setPushAlertsEnabled(true);
+      setPushAlertsState(true);
+    }
+    const ok = await showLocalPushNotification({
+      title: "SplitMate Push Active",
+      body: "You'll receive instant alerts for new bills & settlements.",
+      url: "/group",
+      tag: "splitmate-test",
+    });
+    if (ok) {
+      setTestPushSent(true);
+      setTimeout(() => setTestPushSent(false), 3000);
+    }
+  }
 
   useEffect(() => {
     const current = getOrCreateSessionInfo(sessionInfo);
@@ -670,6 +719,84 @@ export default function ProfilePage() {
                   className="h-4 w-4 rounded text-indigo-600"
                 />
               </label>
+
+              {/* Device Push Notifications & PWA Install */}
+              <div className="mt-3 rounded-2xl border border-indigo-200/70 bg-indigo-50/50 p-3.5 dark:border-indigo-500/20 dark:bg-indigo-950/25">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <BellRing className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                    <div>
+                      <p className="text-xs font-bold text-slate-900 dark:text-white">
+                        Device Push Notifications
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                        {pushPermission === "unsupported"
+                          ? "Not supported in this browser"
+                          : pushPermission === "denied"
+                            ? "Blocked in browser settings — allow notifications to enable"
+                            : pushPermission === "granted" && pushAlertsEnabled
+                              ? "Active on this device"
+                              : "Get instant OS alerts for new expenses"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {pushPermission !== "unsupported" && pushPermission !== "denied" && (
+                      <button
+                        type="button"
+                        onClick={() => void handleTogglePushNotifications()}
+                        className={`rounded-xl px-3 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                          pushPermission === "granted" && pushAlertsEnabled
+                            ? "bg-emerald-600/15 text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300"
+                            : "btn-modern text-white"
+                        }`}
+                      >
+                        {pushPermission === "granted" && pushAlertsEnabled ? "Enabled" : "Enable Push"}
+                      </button>
+                    )}
+
+                    {pushPermission !== "unsupported" && pushPermission !== "denied" && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSendTestPush()}
+                        className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
+                      >
+                        {testPushSent ? "Sent!" : "Test Alert"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {(canInstall || isIOS || isStandalone) && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-indigo-200/60 pt-3 dark:border-indigo-500/20">
+                    <div className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-zinc-300">
+                      <Smartphone className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                      {isStandalone ? (
+                        <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                          Running as installed SplitMate PWA
+                        </span>
+                      ) : isIOS ? (
+                        <span>
+                          Tap <strong>Share</strong> then <strong>Add to Home Screen</strong> to install.
+                        </span>
+                      ) : (
+                        <span>Install SplitMate on your home screen for offline access.</span>
+                      )}
+                    </div>
+                    {canInstall && (
+                      <button
+                        type="button"
+                        onClick={() => void promptInstall()}
+                        className="btn-modern inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Install App
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 

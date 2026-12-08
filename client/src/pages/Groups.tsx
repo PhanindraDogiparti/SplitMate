@@ -460,7 +460,7 @@ export default function GroupsPage() {
       headerActions={
         <button
           onClick={openCreateModal}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 cursor-pointer"
+          className="btn-modern inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-white transition active:scale-[0.98] cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           Create Group
@@ -596,7 +596,7 @@ export default function GroupsPage() {
                 <div
                   key={group.id}
                   onClick={() => navigate(`/groups/${group.id}`)}
-                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-700 cursor-pointer"
+                  className="glass-surface group flex flex-col justify-between overflow-hidden rounded-3xl border transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300/80 hover:shadow-xl dark:hover:border-indigo-500/40 cursor-pointer"
                 >
                   <div
                     className={`h-1.5 w-full ${

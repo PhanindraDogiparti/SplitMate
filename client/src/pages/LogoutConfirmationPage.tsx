@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, LogOut, ShieldAlert, Wallet } from "lucide-react";
+import { clearOfflineApiCache } from "../pwa/pwa";
 
 export default function LogoutConfirmationPage() {
   const navigate = useNavigate();
@@ -13,6 +14,7 @@ export default function LogoutConfirmationPage() {
     localStorage.removeItem("splitmate_authenticated");
     localStorage.removeItem("splitmate_demo");
     localStorage.removeItem("splitmate_mock_user");
+    clearOfflineApiCache();
     navigate("/login", { replace: true });
   }
 
