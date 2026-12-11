@@ -1,8 +1,30 @@
-# SplitMate
+# SplitMate 💸
 
-SplitMate is a full-stack group expense tracker for splitting bills, tracking balances, and recording settlements. It provides Equal, Exact, Percentage, and Shares split methods in a responsive React interface, backed by an Express API and Turso/libSQL database.
+<p align="center">
+  <img src="./client/src/assets/hero.png" alt="SplitMate hero artwork" width="420">
+</p>
 
-## Features
+<p align="center">
+  <strong>Split expenses fairly. Settle balances easily. Stay stress-free.</strong>
+</p>
+
+<p align="center">
+  <a href="https://split-mate-ot4d.vercel.app/">
+    <img src="https://img.shields.io/badge/Live_Demo-Visit_SplitMate-6C63FF?style=for-the-badge&logo=vercel&logoColor=white" alt="Visit the SplitMate live demo">
+  </a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white" alt="Node.js">
+  <img src="https://img.shields.io/badge/Express-000000?logo=express&logoColor=white" alt="Express">
+  <img src="https://img.shields.io/badge/Turso-4FF8D2?logo=turso&logoColor=000000" alt="Turso">
+</p>
+
+SplitMate is a full-stack group expense tracker for splitting bills, tracking balances, and recording settlements. It supports Equal, Exact, Percentage, and Shares split methods in a responsive React interface, backed by an Express API and a Turso/libSQL database.
+
+## ✨ Features
 
 - Create and join expense groups
 - Add friends and manage group members
@@ -14,9 +36,9 @@ SplitMate is a full-stack group expense tracker for splitting bills, tracking ba
 - Register, log in, reset passwords, and verify accounts with OTP
 - Receive expense and settlement notifications
 - Use dark mode and a responsive mobile-friendly interface
-- UPI payment integration is planned for a future release
+- UPI payment integration — planned for a future release
 
-## Tech Stack
+## 🛠️ Tech Stack
 
 | Layer | Technology |
 | --- | --- |
@@ -29,7 +51,7 @@ SplitMate is a full-stack group expense tracker for splitting bills, tracking ba
 | Charts | Recharts |
 | Icons and animation | Lucide React and Framer Motion |
 
-## Project Structure
+## 🧰 Project Structure
 
 ```text
 .
@@ -50,14 +72,14 @@ SplitMate is a full-stack group expense tracker for splitting bills, tracking ba
 └── README.md
 ```
 
-## Prerequisites
+## 📋 Prerequisites
 
 - Node.js 20.19+ or 22.12+
 - npm
 - A Turso database for hosted deployments, or a local libSQL/SQLite-compatible database file for development
 - An SMTP account if email delivery and OTP features are required
 
-## Local Development
+## 🚀 Local Development
 
 ### 1. Clone the repository
 
@@ -121,7 +143,7 @@ Open `http://localhost:5173`.
 
 The Vite development server proxies `/api` requests to `http://127.0.0.1:5001`.
 
-## Environment Variables
+## 🔐 Environment Variables
 
 | Variable | Required | Description |
 | --- | --- | --- |
@@ -136,7 +158,7 @@ The Vite development server proxies `/api` requests to `http://127.0.0.1:5001`.
 | `SMTP_PASS` | Email features | SMTP password or app password. |
 | `SMTP_FROM` | Email features | Sender name and address. |
 
-## Available Scripts
+## 📦 Available Scripts
 
 ### Frontend
 
@@ -160,7 +182,7 @@ npm run dev # Start the API server
 npm test  # Run server test suites
 ```
 
-## API
+## 🌐 API
 
 The base API path is:
 
@@ -176,7 +198,7 @@ curl http://localhost:5001/api/v1/health
 
 Main route groups include authentication, friends, groups, transactions, and notifications.
 
-## Testing
+## 🧪 Testing
 
 Run the backend test suites with:
 
@@ -194,7 +216,7 @@ npm run lint
 npm run build
 ```
 
-## Production Notes
+## ☁️ Production Notes
 
 - Set a strong `JWT_SECRET` and never use the development default in production.
 - Use a hosted Turso database and configure `TURSO_AUTH_TOKEN`.
@@ -203,7 +225,7 @@ npm run build
 - Build the frontend with `npm run build`; the output is written to `client/dist`.
 - The included `server/vercel.json` configures the Express app for Vercel-style serverless deployment.
 
-## Contributing
+## 🤝 Contributing
 
 Contributions are welcome.
 
@@ -212,6 +234,6 @@ Contributions are welcome.
 3. Make your changes and run the relevant checks.
 4. Commit your changes and open a pull request.
 
-## License
+## 📄 License
 
 No license file is currently included. Contact the repository owner before reusing or distributing this project.
