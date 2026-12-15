@@ -1,17 +1,16 @@
+import { useState } from "react";
 import {
-  ArrowDownLeft,
   ArrowLeftRight,
-  ArrowUpRight,
-  CheckCircle2,
-  ChevronDown,
-  Clock,
-  Download,
-  FolderKanban,
+  Car,
+  Film,
   Receipt,
   RotateCcw,
   Search,
+  ShoppingBag,
   SlidersHorizontal,
+  Utensils,
   Wallet,
+  X,
 } from "lucide-react";
 
 export type TxFilterTab = "ALL" | "PAID_BY_YOU" | "INVOLVED" | "SETTLED_UP";
@@ -31,7 +30,8 @@ export interface LedgerEntry {
   splitType?: string;
   paymentMethod: string;
   referenceId?: string;
-  status: "ACTIVE" | "COMPLETED" | "PENDING";
+  status: "ACTIVE" | "COMPLETED" | "PENDING" | "DELETED";
+  isDeleted?: boolean;
   date: string;
   notes?: string;
 }
@@ -73,10 +73,20 @@ function formatINR(value: number): string {
   }).format(value);
 }
 
-function formatMobileDate(raw: string): string {
+function formatActivityTime(raw: string): string {
   if (!raw) return "";
   const parsed = new Date(raw);
   if (Number.isNaN(parsed.getTime())) return raw;
+  const diffMs = Date.now() - parsed.getTime();
+  const days = Math.floor(diffMs / 86_400_000);
+  const timeStr = parsed.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  if (days === 0) return `Today, ${timeStr}`;
+  if (days === 1) return `Yesterday, ${timeStr}`;
+  if (days > 1 && days < 7) return `${days} days ago, ${timeStr}`;
   return parsed.toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
@@ -84,319 +94,194 @@ function formatMobileDate(raw: string): string {
   });
 }
 
+function getCategoryIcon(tx: LedgerEntry) {
+  if (tx.kind === "SETTLEMENT") return ArrowLeftRight;
+  const cat = (tx.category || "").toLowerCase();
+  if (cat.includes("food") || cat.includes("dinner") || cat.includes("lunch")) return Utensils;
+  if (cat.includes("shop") || cat.includes("market") || cat.includes("grocer")) return ShoppingBag;
+  if (cat.includes("transport") || cat.includes("cab") || cat.includes("petrol") || cat.includes("fuel")) return Car;
+  if (cat.includes("movie") || cat.includes("entertain")) return Film;
+  return Receipt;
+}
+
 export default function TransactionMobilePage({
-  summary,
   filteredTransactions,
   activeFilterCount,
-  activeTab,
-  dateFilter,
-  selectedGroup,
-  kindFilter,
-  statusFilter,
-  sortBy,
   searchQuery,
   onSearchChange,
   onResetFilters,
   onOpenFilters,
-  onExportCsv,
   expandedId,
   onToggleExpanded,
 }: TransactionMobilePageProps) {
-  const activeFilters = [
-    activeTab !== "ALL" && `View: ${activeTab.replace(/_/g, " ")}`,
-    dateFilter !== "ALL" && `Date: ${dateFilter.replace(/_/g, " ")}`,
-    selectedGroup !== "ALL" && `Group: ${selectedGroup}`,
-    kindFilter !== "ALL" && `Type: ${kindFilter}`,
-    statusFilter !== "ALL" && `Status: ${statusFilter}`,
-    sortBy !== "RECENT" && "Sorted",
-  ].filter((label): label is string => Boolean(label));
+  const [searchOpen, setSearchOpen] = useState(false);
 
   return (
-    <div className="space-y-3 pb-20 sm:hidden">
-      {/* 2-col + full-width summary strip so currency never wraps mid-number */}
-      <section className="grid grid-cols-2 gap-2.5">
-        <div className="min-w-0 rounded-2xl border border-indigo-200/80 bg-white p-3.5 shadow-2xs dark:border-indigo-900/60 dark:bg-zinc-900">
-          <div className="flex items-center justify-between gap-1.5">
-            <span className="truncate text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-              Paid ({summary.paidByYouCount})
-            </span>
-            <Wallet className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
-          </div>
-          <p className="mt-1.5 truncate font-display text-base font-extrabold tabular-nums text-slate-900 dark:text-white">
-            {formatINR(summary.totalPaidByYou)}
-          </p>
-        </div>
-
-        <div className="min-w-0 rounded-2xl border border-rose-200/80 bg-white p-3.5 shadow-2xs dark:border-rose-900/50 dark:bg-zinc-900">
-          <div className="flex items-center justify-between gap-1.5">
-            <span className="truncate text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-              Share ({summary.involvedCount})
-            </span>
-            <Receipt className="h-3.5 w-3.5 shrink-0 text-rose-500" />
-          </div>
-          <p className="mt-1.5 truncate font-display text-base font-extrabold tabular-nums text-rose-600 dark:text-rose-400">
-            {formatINR(summary.totalInvolvedShare)}
-          </p>
-        </div>
-
-        <div className="col-span-2 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white px-3.5 py-3 shadow-2xs dark:border-emerald-900/60 dark:bg-zinc-900">
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              Settled Up ({summary.settledCount})
-            </p>
-            <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-zinc-400">
-              Direct repayments sent or received
-            </p>
-          </div>
-          <p className="shrink-0 font-display text-base font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
-            {formatINR(summary.totalSettledVolume)}
-          </p>
-        </div>
-      </section>
-
-      {/* Search + Filter + Export row */}
-      <div className="flex items-center gap-2 rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search bills, groups, payers..."
-            value={searchQuery}
-            onChange={(event) => onSearchChange(event.target.value)}
-            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950 dark:text-white dark:placeholder:text-zinc-500"
-          />
-        </div>
-        {(activeFilterCount > 0 || searchQuery.trim() !== "") && (
+    <div className="space-y-3 pb-16 sm:hidden">
+      {/* HEADER ROW: "Recent activity" + Search & Filter */}
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-white">
+          Recent activity
+        </h2>
+        <div className="flex items-center gap-1">
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:text-zinc-400 cursor-pointer"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </button>
+          )}
           <button
             type="button"
-            aria-label="Reset filters and search"
-            onClick={onResetFilters}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 dark:border-zinc-800 dark:text-zinc-300 cursor-pointer"
+            onClick={() => {
+              setSearchOpen((prev) => !prev);
+              if (searchOpen) onSearchChange("");
+            }}
+            aria-label="Search activity"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 dark:text-zinc-300 cursor-pointer"
           >
-            <RotateCcw className="h-4 w-4" />
+            {searchOpen ? <X className="h-4.5 w-4.5" /> : <Search className="h-4.5 w-4.5" />}
           </button>
-        )}
-        <button
-          type="button"
-          onClick={onOpenFilters}
-          aria-label="Open filters"
-          className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
-            activeFilterCount > 0
-              ? "border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
-              : "border-slate-200 text-slate-700 dark:border-zinc-800 dark:text-zinc-200"
-          }`}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          <span>Filter</span>
-          {activeFilterCount > 0 && (
-            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] text-white">
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={onExportCsv}
-          aria-label="Export CSV"
-          title="Export CSV"
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:text-zinc-200 cursor-pointer"
-        >
-          <Download className="h-4 w-4" />
-        </button>
+          <button
+            type="button"
+            onClick={onOpenFilters}
+            aria-label="Filter activity"
+            className={`relative flex h-8 w-8 items-center justify-center rounded-full cursor-pointer ${
+              activeFilterCount > 0
+                ? "bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300"
+                : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300"
+            }`}
+          >
+            <SlidersHorizontal className="h-4.5 w-4.5" />
+            {activeFilterCount > 0 && (
+              <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-purple-600" />
+            )}
+          </button>
+        </div>
       </div>
 
-      {activeFilters.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {activeFilters.map((filter) => (
-            <span
-              key={filter}
-              className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300"
-            >
-              {filter}
-            </span>
-          ))}
+      {searchOpen && (
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            autoFocus
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search expense, group, or friend..."
+            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-9 pl-10 text-sm outline-none focus:border-purple-600 focus:bg-white dark:border-zinc-800 dark:bg-zinc-900"
+          />
         </div>
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-        {filteredTransactions.length === 0 ? (
-          <div className="px-5 py-10 text-center">
-            <Receipt className="mx-auto h-9 w-9 text-slate-400" />
-            <h2 className="mt-3 text-base font-bold text-slate-900 dark:text-white">
-              No transactions found
-            </h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
-              Try changing your search or filters.
-            </p>
-            {(activeFilterCount > 0 || searchQuery.trim() !== "") && (
-              <button
-                type="button"
-                onClick={onResetFilters}
-                className="mt-4 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-indigo-700 dark:border-zinc-700 dark:text-indigo-300"
-              >
-                Reset filters
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-100 dark:divide-zinc-800">
-            {filteredTransactions.map((transaction) => {
-              const isSettlement = transaction.kind === "SETTLEMENT";
-              const isSettled = isSettlement || transaction.status === "COMPLETED";
-              const isExpanded = expandedId === transaction.id;
-              const impactClass =
-                isSettled || transaction.netImpact > 0
-                  ? "text-emerald-700 dark:text-emerald-300"
-                  : transaction.netImpact < 0
-                    ? "text-rose-600 dark:text-rose-400"
-                    : "text-slate-700 dark:text-zinc-200";
+      {/* VERTICAL ACTIVITY FEED (MATCHING SCREENSHOT 1) */}
+      {filteredTransactions.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-200 py-10 text-center dark:border-zinc-800">
+          <Wallet className="mx-auto h-8 w-8 text-slate-400" />
+          <p className="mt-2 text-sm font-bold text-slate-800 dark:text-white">No activity yet</p>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">
+            Expenses and settlements across your groups will appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="-mx-3 divide-y divide-slate-100 dark:divide-zinc-800/80">
+          {filteredTransactions.map((tx, idx) => {
+            const Icon = getCategoryIcon(tx);
+            const isExpanded = expandedId === tx.id;
+            const isSettlement = tx.kind === "SETTLEMENT";
+            const isDeleted = Boolean(tx.isDeleted || tx.status === "DELETED");
 
-              return (
-                <article key={transaction.id}>
-                  <button
-                    type="button"
-                    aria-expanded={isExpanded}
-                    onClick={() => onToggleExpanded(transaction.id)}
-                    className="flex w-full items-center gap-3 px-3.5 py-3.5 text-left"
-                  >
+            return (
+              <div
+                key={tx.id}
+                onClick={() => onToggleExpanded(tx.id)}
+                className={`px-3.5 py-3.5 transition active:bg-slate-100/70 cursor-pointer ${
+                  idx % 2 === 0
+                    ? "bg-purple-50/35 dark:bg-purple-950/10"
+                    : "bg-white dark:bg-zinc-950"
+                }`}
+              >
+                <div className="flex items-start gap-3.5">
+                  {/* LEFT SQUARE CATEGORY ICON + SMALL BADGE */}
+                  <div className="relative mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
+                    <Icon className="h-5 w-5 stroke-[1.7]" />
                     <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                        isSettlement
-                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
-                          : transaction.paidByYou
-                            ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300"
-                            : "bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-400"
-                      }`}
-                    >
-                      {isSettlement ? (
-                        <ArrowLeftRight className="h-5 w-5" />
-                      ) : transaction.paidByYou ? (
-                        <ArrowUpRight className="h-5 w-5" />
-                      ) : (
-                        <ArrowDownLeft className="h-5 w-5" />
-                      )}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                          {transaction.title}
-                        </span>
-                        <span className={`shrink-0 text-sm font-extrabold tabular-nums ${impactClass}`}>
-                          {transaction.netImpact > 0
-                            ? `+${formatINR(transaction.netImpact)}`
-                            : transaction.netImpact < 0
-                              ? `-${formatINR(Math.abs(transaction.netImpact))}`
-                              : formatINR(transaction.totalAmount)}
-                        </span>
-                      </span>
-                      <span className="mt-1 flex min-w-0 items-center gap-2">
-                        <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                            isSettlement
-                              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                              : transaction.paidByYou
-                                ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-                                : "bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-400"
-                          }`}
-                        >
-                          {isSettlement
-                            ? transaction.netImpact > 0
-                              ? "Received"
-                              : "Settled"
-                            : transaction.paidByYou
-                              ? "Paid by you"
-                              : "Involved"}
-                        </span>
-                        <span className="truncate text-xs text-slate-600 dark:text-zinc-400">
-                          {transaction.groupName} · {formatMobileDate(transaction.date)}
-                        </span>
-                      </span>
-                    </span>
-                    <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
-                        isExpanded ? "rotate-180 text-indigo-600" : ""
+                      className={`absolute -right-1 -bottom-1 h-4 w-4 rounded-full ring-2 ring-white dark:ring-zinc-950 ${
+                        isDeleted
+                          ? "bg-rose-700"
+                          : isSettlement
+                            ? "bg-emerald-600"
+                            : "bg-purple-700"
                       }`}
                     />
-                  </button>
+                  </div>
 
-                  {isExpanded && (
-                    <div className="space-y-3 px-3.5 pb-3.5">
-                      <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-zinc-950">
-                        <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-800 dark:text-zinc-200">
-                          <FolderKanban className="h-4 w-4 shrink-0 text-indigo-500" />
-                          <span className="truncate">
-                            {transaction.groupName} · {transaction.category}
-                          </span>
-                        </span>
-                        <span
-                          className={`inline-flex shrink-0 items-center gap-1 text-xs font-bold ${
-                            transaction.status === "COMPLETED"
-                              ? "text-emerald-700 dark:text-emerald-300"
-                              : "text-amber-700 dark:text-amber-300"
-                          }`}
-                        >
-                          {transaction.status === "COMPLETED" ? (
-                            <CheckCircle2 className="h-4 w-4" />
-                          ) : (
-                            <Clock className="h-4 w-4" />
-                          )}
-                          {transaction.status}
-                        </span>
+                  {/* RIGHT CONTENT */}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm leading-snug text-slate-800 dark:text-zinc-100">
+                      <span className="font-bold">{tx.paidByYou ? "You" : tx.paidBy}</span>{" "}
+                      {isDeleted ? "deleted" : isSettlement ? "recorded settlement" : "added"}{" "}
+                      <span className={`font-bold ${isDeleted ? "line-through text-slate-400 dark:text-zinc-500" : ""}`}>
+                        &ldquo;{tx.title}&rdquo;
+                      </span>{" "}
+                      in <span className="font-bold">&ldquo;{tx.groupName}&rdquo;</span>.
+                    </p>
+
+                    <p
+                      className={`mt-0.5 text-xs font-semibold tabular-nums ${
+                        isDeleted
+                          ? "line-through text-orange-600/80 dark:text-orange-400/80"
+                          : tx.netImpact > 0.01
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : tx.netImpact < -0.01
+                              ? "text-orange-600 dark:text-orange-400"
+                              : "text-slate-500 dark:text-zinc-400"
+                      }`}
+                    >
+                      {isDeleted
+                        ? `Deleted (${formatINR(tx.totalAmount)})`
+                        : tx.netImpact > 0.01
+                          ? `You get back ${formatINR(tx.netImpact)}`
+                          : tx.netImpact < -0.01
+                            ? `You owe ${formatINR(Math.abs(tx.netImpact))}`
+                            : "You do not owe anything"}
+                    </p>
+
+                    <p className="mt-0.5 text-[11px] text-slate-400 dark:text-zinc-500">
+                      {formatActivityTime(tx.date)}
+                    </p>
+
+                    {isExpanded && (
+                      <div className="mt-2.5 grid grid-cols-3 gap-2 rounded-xl border border-slate-200/80 bg-white p-2.5 text-[11px] dark:border-zinc-800 dark:bg-zinc-900">
+                        <div>
+                          <p className="text-slate-400">Total Bill</p>
+                          <p className="font-bold tabular-nums text-slate-900 dark:text-white">
+                            {formatINR(tx.totalAmount)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-slate-400">Your Share</p>
+                          <p className="font-bold tabular-nums text-slate-900 dark:text-white">
+                            {formatINR(tx.yourShare)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-slate-400">Mode</p>
+                          <p className="truncate font-bold text-slate-700 dark:text-zinc-200">
+                            {tx.paymentMethod || "UPI"}
+                          </p>
+                        </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {[
-                          ["Total bill", formatINR(transaction.totalAmount)],
-                          ["Your share", isSettlement ? "—" : formatINR(transaction.yourShare)],
-                          [
-                            "Paid by",
-                            transaction.paidBy +
-                              (transaction.paidByYou && transaction.paidByYouAmount !== undefined
-                                ? ` (${formatINR(transaction.paidByYouAmount)})`
-                                : ""),
-                          ],
-                          [
-                            "Net effect",
-                            isSettlement
-                              ? transaction.netImpact > 0
-                                ? `Received ${formatINR(transaction.netImpact)}`
-                                : `Paid ${formatINR(Math.abs(transaction.netImpact))}`
-                              : transaction.netImpact >= 0
-                                ? `You lent ${formatINR(transaction.netImpact)}`
-                                : `You owe ${formatINR(Math.abs(transaction.netImpact))}`,
-                          ],
-                        ].map(([label, value]) => (
-                          <div
-                            key={label}
-                            className="min-w-0 rounded-xl border border-slate-200/80 bg-white p-2.5 dark:border-zinc-800 dark:bg-zinc-900"
-                          >
-                            <p className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
-                              {label}
-                            </p>
-                            <p className="mt-1 break-words text-sm font-bold text-slate-900 tabular-nums dark:text-white">
-                              {value}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-zinc-400">
-                        <span>Date: {formatMobileDate(transaction.date)}</span>
-                        <span>Via: {transaction.paymentMethod}</span>
-                        {transaction.splitType && <span>Split: {transaction.splitType}</span>}
-                        {transaction.referenceId && <span>Ref: {transaction.referenceId}</span>}
-                      </div>
-                      {transaction.notes && (
-                        <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-sm italic text-slate-600 dark:bg-zinc-950 dark:text-zinc-300">
-                          {transaction.notes}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

@@ -203,7 +203,7 @@ export default function GroupMembersModal({
               className={`flex items-start gap-2 rounded-xl border p-3 text-sm ${
                 error
                   ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300"
-                  : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300"
+                  : "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-300"
               }`}
             >
               {error && <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />}

@@ -269,7 +269,7 @@ export default function GroupBillsSection({
                             {exp.title}
                           </h3>
                           {exp.isSettled && (
-                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400">
+                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-400">
                               <CheckCircle2 className="h-2.5 w-2.5" />
                               Settled
                             </span>
@@ -292,7 +292,7 @@ export default function GroupBillsSection({
                             exp.isSettled
                               ? "text-slate-400"
                               : hasLent
-                                ? "text-emerald-600 dark:text-emerald-400"
+                                ? "text-indigo-600 dark:text-indigo-400"
                                 : owes
                                   ? "text-rose-600 dark:text-rose-400"
                                   : "text-slate-500 dark:text-zinc-400"
@@ -396,7 +396,7 @@ export default function GroupBillsSection({
                               className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white shadow-2xs transition cursor-pointer ${
                                 hasLent
                                   ? "bg-indigo-600 hover:bg-indigo-700"
-                                  : "bg-emerald-600 hover:bg-emerald-700"
+                                  : "bg-indigo-600 hover:bg-indigo-700"
                               }`}
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />

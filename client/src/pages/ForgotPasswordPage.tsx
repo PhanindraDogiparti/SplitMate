@@ -363,7 +363,7 @@ export default function ForgotPasswordPage() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 -top-24 -z-10 flex justify-center overflow-hidden blur-3xl"
         >
-          <div className="h-72 w-[38rem] rounded-full bg-gradient-to-tr from-indigo-500/15 via-violet-500/10 to-emerald-400/15 dark:from-indigo-500/20 dark:to-emerald-500/10" />
+          <div className="h-72 w-[38rem] rounded-full bg-gradient-to-tr from-indigo-500/15 via-violet-500/10 to-indigo-400/15 dark:from-indigo-500/20 dark:to-indigo-500/10" />
         </div>
 
         <motion.div
@@ -586,8 +586,8 @@ export default function ForgotPasswordPage() {
           )}
 
           {step === "reset" && (
-            <div className="space-y-4 rounded-3xl border border-emerald-200/90 bg-white p-6 text-center shadow-xl shadow-slate-900/5 sm:p-7 dark:border-emerald-900/60 dark:bg-zinc-900">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400">
+            <div className="space-y-4 rounded-3xl border border-indigo-200/90 bg-white p-6 text-center shadow-xl shadow-slate-900/5 sm:p-7 dark:border-indigo-900/60 dark:bg-zinc-900">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
               <h1 className="font-display text-2xl font-extrabold text-slate-900 dark:text-white">

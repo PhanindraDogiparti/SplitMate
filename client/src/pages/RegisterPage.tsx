@@ -352,7 +352,7 @@ export default function RegisterPage() {
                     className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
                       step === "details"
                         ? "bg-white text-indigo-700"
-                        : "bg-emerald-400 text-emerald-950"
+                        : "bg-indigo-400 text-indigo-950"
                     }`}
                   >
                     {step === "verify-otp" ? <Check className="h-4 w-4" /> : "1"}
@@ -391,11 +391,11 @@ export default function RegisterPage() {
 
             <div className="space-y-3 border-t border-white/15 pt-6 text-xs text-indigo-100">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-300" />
                 <span>Unlimited groups, friends &amp; expense splits</span>
               </div>
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" />
+                <ShieldCheck className="h-4 w-4 shrink-0 text-indigo-300" />
                 <span>Paise-accurate Decimal calculations</span>
               </div>
             </div>
@@ -571,7 +571,7 @@ export default function RegisterPage() {
                             key={rule.label}
                             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
                               rule.ok
-                                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
+                                ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400"
                                 : "bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400"
                             }`}
                           >

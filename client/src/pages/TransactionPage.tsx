@@ -80,14 +80,21 @@ export default function TransactionPage() {
   const [draftSortBy, setDraftSortBy] = useState<TxSortOption>("RECENT");
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [allTransactions, setAllTransactions] = useState<LedgerEntry[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [allTransactions, setAllTransactions] = useState<LedgerEntry[]>(() => {
+    try {
+      const cached = sessionStorage.getItem("splitmate_tx_cache");
+      return cached ? (JSON.parse(cached) as LedgerEntry[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [loading, setLoading] = useState(() => allTransactions.length === 0);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchTransactions = useCallback(async (silent = false) => {
     try {
-      if (silent) {
+      if (silent || allTransactions.length > 0) {
         setRefreshing(true);
       } else {
         setLoading(true);
@@ -98,7 +105,6 @@ export default function TransactionPage() {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        cache: "no-store",
       });
 
       if (!response.ok) {
@@ -109,17 +115,20 @@ export default function TransactionPage() {
       }
 
       const data = await response.json();
-      setAllTransactions(Array.isArray(data?.data) ? data.data : []);
+      const list = Array.isArray(data?.data) ? data.data : [];
+      setAllTransactions(list);
+      try {
+        sessionStorage.setItem("splitmate_tx_cache", JSON.stringify(list));
+      } catch {
+        // ignore storage quota errors
+      }
     } catch (err) {
-      if (!silent) {
+      if (!silent && allTransactions.length === 0) {
         setError(err instanceof Error ? err.message : "Failed to load transactions");
       }
     } finally {
-      if (silent) {
-        setRefreshing(false);
-      } else {
-        setLoading(false);
-      }
+      setRefreshing(false);
+      setLoading(false);
     }
   }, []);
 
@@ -462,7 +471,7 @@ export default function TransactionPage() {
           setExpandedId((current) => (current === id ? null : id))
         }
       />
-      <div className="hidden space-y-6 sm:block">
+      <div className="hidden space-y-4 sm:block">
         <section className="grid grid-cols-2 gap-4 lg:grid-cols-3">
           <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-center justify-between gap-1.5">
@@ -500,14 +509,14 @@ export default function TransactionPage() {
 
           <div className="col-span-2 min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs lg:col-span-1 dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="truncate text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <span className="truncate text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                 Settled Up ({summary.settledCount})
               </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
                 <ArrowLeftRight className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-2.5 truncate font-display text-2xl font-extrabold text-emerald-600 tabular-nums dark:text-emerald-400">
+            <p className="mt-2.5 truncate font-display text-2xl font-extrabold text-indigo-600 tabular-nums dark:text-indigo-400">
               {formatINR(summary.totalSettledVolume)}
             </p>
             <p className="mt-1 truncate text-xs text-slate-500 dark:text-zinc-400">
@@ -644,7 +653,7 @@ export default function TransactionPage() {
                         <div
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                             isSettlement
-                              ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400"
+                              ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400"
                               : tx.paidByYou
                                 ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400"
                                 : "bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-400"
@@ -670,7 +679,7 @@ export default function TransactionPage() {
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                 isSettlement
-                                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                                  ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
                                   : tx.paidByYou
                                     ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
                                     : "bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-400"
@@ -692,7 +701,7 @@ export default function TransactionPage() {
                         <span
                           className={`whitespace-nowrap font-display text-sm font-extrabold tabular-nums ${
                             isSettlement || tx.status === "COMPLETED" || tx.netImpact > 0
-                              ? "text-emerald-600 dark:text-emerald-400"
+                              ? "text-indigo-600 dark:text-indigo-400"
                               : tx.netImpact < 0
                                 ? "text-rose-600 dark:text-rose-400"
                                 : "text-slate-700 dark:text-zinc-300"
@@ -733,7 +742,7 @@ export default function TransactionPage() {
                           <span
                             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                               tx.status === "COMPLETED"
-                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                                ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
                                 : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
                             }`}
                           >
@@ -784,7 +793,7 @@ export default function TransactionPage() {
                             <p
                               className={`mt-0.5 font-display text-sm font-extrabold tabular-nums ${
                                 isSettlement || tx.status === "COMPLETED" || tx.netImpact > 0
-                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  ? "text-indigo-600 dark:text-indigo-400"
                                   : tx.netImpact < 0
                                     ? "text-rose-600 dark:text-rose-400"
                                     : "text-slate-600 dark:text-zinc-300"

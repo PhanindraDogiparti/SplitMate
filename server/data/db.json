@@ -1,0 +1,333 @@
+{
+  "users": [
+    {
+      "id": "de8d0976-5307-44c6-b8c3-fbf576660f5f",
+      "email": "srini@gmail.com",
+      "password_hash": "$2a$12$MhyIshjpuVbY3EHx.lYG7e5DdZo06dOkmxqr1RvsWUjpV5ZJ4AaxO",
+      "name": "Bssbbs",
+      "upi_id": null,
+      "avatar_url": null,
+      "role": "MEMBER",
+      "username": "srini",
+      "phone": null,
+      "default_currency": "INR",
+      "notify_expenses": 1,
+      "notify_settlements": 1,
+      "last_login": "2026-12-08T05:21:44.153Z",
+      "session_id": "sess_mxe9557m",
+      "created_at": "2026-12-08T05:21:44.153Z",
+      "updated_at": "2026-12-08T10:42:58.243Z"
+    },
+    {
+      "id": "d2de2bce-9748-4a59-97ca-73bb345c3098",
+      "email": "ram@gmail.com",
+      "password_hash": "$2a$12$ITi2vZBN26HAfKq7HfuIz.IpvgiYmYcVlTYXSR.IfGnX93fOpGbEy",
+      "name": "ramesh",
+      "upi_id": null,
+      "avatar_url": null,
+      "role": "MEMBER",
+      "username": "ram",
+      "phone": null,
+      "default_currency": "INR",
+      "notify_expenses": 1,
+      "notify_settlements": 1,
+      "last_login": "2026-12-08T05:57:37.143Z",
+      "session_id": null,
+      "created_at": "2026-12-08T05:57:37.143Z",
+      "updated_at": "2026-12-08T05:57:37.143Z"
+    },
+    {
+      "id": "33a3f9f8-d75f-470d-af14-d72ce1c62000",
+      "email": "phani@gmail.com",
+      "password_hash": "$2a$12$s/LqMvh88Io5xL250NOK.O4/9hfRlil4xSyI700tMNlFCTydI.ViG",
+      "name": "Phani",
+      "upi_id": null,
+      "avatar_url": null,
+      "role": "MEMBER",
+      "username": "phani",
+      "phone": null,
+      "default_currency": "INR",
+      "notify_expenses": 1,
+      "notify_settlements": 1,
+      "last_login": "2026-12-15T08:37:58.609Z",
+      "session_id": null,
+      "created_at": "2026-12-15T04:16:42.743Z",
+      "updated_at": "2026-12-15T04:16:42.743Z"
+    }
+  ],
+  "user_sessions": [],
+  "otp_codes": [],
+  "groups": [
+    {
+      "id": "0a4f4f69-69cb-4145-8c48-b64cb87effa0",
+      "name": "Hello",
+      "description": "Cabs",
+      "group_type": "ROOMMATE",
+      "custom_type_label": null,
+      "currency": "INR",
+      "simplify_debts": 0,
+      "created_at": "2026-12-08T05:30:43.979Z",
+      "updated_at": "2026-12-08T10:31:37.737Z"
+    },
+    {
+      "id": "8f3927b5-ff9e-49df-a660-85cb8208a0fd",
+      "name": "Ph",
+      "description": "Shared group expenses",
+      "group_type": "ROOMMATE",
+      "custom_type_label": null,
+      "currency": "INR",
+      "simplify_debts": 1,
+      "created_at": "2026-12-15T04:41:40.340Z",
+      "updated_at": "2026-12-15T08:44:53.671Z"
+    }
+  ],
+  "group_members": [
+    {
+      "id": "fd455e3b-0a86-405e-b936-1571cc819bff",
+      "group_id": "0a4f4f69-69cb-4145-8c48-b64cb87effa0",
+      "name": "Bssbbs",
+      "email": "srini@gmail.com",
+      "upi_id": null,
+      "role": "ADMIN",
+      "net_balance_minor": -12900,
+      "created_at": "2026-12-08T05:30:43.979Z"
+    },
+    {
+      "id": "4c46c15c-4b67-4017-93c9-8041f26fbeb0",
+      "group_id": "0a4f4f69-69cb-4145-8c48-b64cb87effa0",
+      "name": "ramesh",
+      "email": "ram@gmail.com",
+      "upi_id": null,
+      "role": "MEMBER",
+      "net_balance_minor": 12900,
+      "created_at": "2026-12-08T05:58:24.968Z"
+    },
+    {
+      "id": "bd5fcb3d-f96a-4e26-9b45-66c2fcd232be",
+      "group_id": "8f3927b5-ff9e-49df-a660-85cb8208a0fd",
+      "name": "Phani",
+      "email": "phani@gmail.com",
+      "upi_id": null,
+      "role": "ADMIN",
+      "net_balance_minor": 0,
+      "created_at": "2026-12-15T04:41:40.340Z"
+    },
+    {
+      "id": "4e60bc6b-263a-4930-9799-f0dff8968f43",
+      "group_id": "8f3927b5-ff9e-49df-a660-85cb8208a0fd",
+      "name": "Bssbbs",
+      "email": "srini@gmail.com",
+      "upi_id": null,
+      "role": "MEMBER",
+      "net_balance_minor": 0,
+      "created_at": "2026-12-15T09:01:09.098Z"
+    }
+  ],
+  "expenses": [
+    {
+      "id": "21fa3694-03b1-4fef-a5ae-a4affcb5b4b7",
+      "group_id": "8f3927b5-ff9e-49df-a660-85cb8208a0fd",
+      "title": "Hello",
+      "category": "Food",
+      "paid_by_member_id": "bd5fcb3d-f96a-4e26-9b45-66c2fcd232be",
+      "amount_minor": 50000,
+      "split_type": "EQUAL",
+      "payment_method": "UPI",
+      "expense_date": "2026-12-15",
+      "notes": "",
+      "is_settled": 0,
+      "settled_at": null,
+      "created_at": "2026-12-15T04:42:21.811Z",
+      "updated_at": "2026-12-15T04:42:21.811Z"
+    },
+    {
+      "id": "b81dce2b-371a-4d08-a7ad-bdd896a17ac6",
+      "group_id": "8f3927b5-ff9e-49df-a660-85cb8208a0fd",
+      "title": "Cab",
+      "category": "Food",
+      "paid_by_member_id": "4e60bc6b-263a-4930-9799-f0dff8968f43",
+      "amount_minor": 200000,
+      "split_type": "EXACT",
+      "payment_method": "UPI",
+      "expense_date": "2026-12-15",
+      "notes": "",
+      "is_settled": 1,
+      "settled_at": "2026-12-15T09:04:05.519Z",
+      "created_at": "2026-12-15T09:01:45.529Z",
+      "updated_at": "2026-12-15T09:01:45.529Z"
+    }
+  ],
+  "expense_splits": [
+    {
+      "id": "b990eaa8-b442-4d3b-b07c-b7de84b2af7d",
+      "expense_id": "21fa3694-03b1-4fef-a5ae-a4affcb5b4b7",
+      "member_id": "bd5fcb3d-f96a-4e26-9b45-66c2fcd232be",
+      "amount_minor": 50000
+    },
+    {
+      "id": "a8706cc5-f74f-4b7f-ac3e-8985d931654b",
+      "expense_id": "b81dce2b-371a-4d08-a7ad-bdd896a17ac6",
+      "member_id": "bd5fcb3d-f96a-4e26-9b45-66c2fcd232be",
+      "amount_minor": 150000
+    },
+    {
+      "id": "7e17d781-e94a-404b-99c2-5b0f4472da51",
+      "expense_id": "b81dce2b-371a-4d08-a7ad-bdd896a17ac6",
+      "member_id": "4e60bc6b-263a-4930-9799-f0dff8968f43",
+      "amount_minor": 50000
+    }
+  ],
+  "expense_payers": [
+    {
+      "id": "370667cf-747d-43ea-aeeb-c530e076a1e6",
+      "expense_id": "21fa3694-03b1-4fef-a5ae-a4affcb5b4b7",
+      "member_id": "bd5fcb3d-f96a-4e26-9b45-66c2fcd232be",
+      "amount_minor": 50000
+    },
+    {
+      "id": "d10ee287-a8db-49e7-a011-682b56150b22",
+      "expense_id": "b81dce2b-371a-4d08-a7ad-bdd896a17ac6",
+      "member_id": "4e60bc6b-263a-4930-9799-f0dff8968f43",
+      "amount_minor": 200000
+    }
+  ],
+  "expense_comments": [],
+  "settlements": [
+    {
+      "id": "c4a380bf-cad6-468d-9f2b-8cbaf0bc421a",
+      "group_id": "0a4f4f69-69cb-4145-8c48-b64cb87effa0",
+      "from_member_id": "4c46c15c-4b67-4017-93c9-8041f26fbeb0",
+      "to_member_id": "fd455e3b-0a86-405e-b936-1571cc819bff",
+      "amount_minor": 15400,
+      "payment_method": "UPI",
+      "reference_id": null,
+      "remaining_after_minor": 0,
+      "settled_at": "2026-12-08T10:21:10.047Z"
+    },
+    {
+      "id": "d86c5c8e-9edd-4b8a-872c-1ba42ba8426d",
+      "group_id": "0a4f4f69-69cb-4145-8c48-b64cb87effa0",
+      "from_member_id": "fd455e3b-0a86-405e-b936-1571cc819bff",
+      "to_member_id": "4c46c15c-4b67-4017-93c9-8041f26fbeb0",
+      "amount_minor": 2500,
+      "payment_method": "UPI",
+      "reference_id": null,
+      "remaining_after_minor": 0,
+      "settled_at": "2026-12-08T10:27:45.288Z"
+    },
+    {
+      "id": "817e6ac1-3f6e-4579-8650-b75eb2553aaa",
+      "group_id": "8f3927b5-ff9e-49df-a660-85cb8208a0fd",
+      "from_member_id": "bd5fcb3d-f96a-4e26-9b45-66c2fcd232be",
+      "to_member_id": "4e60bc6b-263a-4930-9799-f0dff8968f43",
+      "amount_minor": 75000,
+      "payment_method": "UPI",
+      "reference_id": null,
+      "remaining_after_minor": 75000,
+      "settled_at": "2026-12-15T09:02:02.204Z"
+    },
+    {
+      "id": "9c2cea48-b6db-4f34-b1ad-ab8028787e42",
+      "group_id": "8f3927b5-ff9e-49df-a660-85cb8208a0fd",
+      "from_member_id": "bd5fcb3d-f96a-4e26-9b45-66c2fcd232be",
+      "to_member_id": "4e60bc6b-263a-4930-9799-f0dff8968f43",
+      "amount_minor": 75000,
+      "payment_method": "UPI",
+      "reference_id": null,
+      "remaining_after_minor": 0,
+      "settled_at": "2026-12-15T09:03:57.790Z"
+    }
+  ],
+  "group_share_tokens": [
+    {
+      "id": "7dfc82e9-7bba-4566-a51a-af52f1c6cbfc",
+      "group_id": "0a4f4f69-69cb-4145-8c48-b64cb87effa0",
+      "token": "0a4f4f69-69cb-4145-8c48-b64cb87effa0_1796708303725_i12ca0spnvo",
+      "expires_at": "2026-12-09T05:38:23.725Z",
+      "created_at": "2026-12-08T05:38:23.725Z"
+    },
+    {
+      "id": "96a8c450-b075-459b-9d0c-1de4f660f045",
+      "group_id": "0a4f4f69-69cb-4145-8c48-b64cb87effa0",
+      "token": "0a4f4f69-69cb-4145-8c48-b64cb87effa0_1796708306418_4y24dptnl7q",
+      "expires_at": "2026-12-09T05:38:26.419Z",
+      "created_at": "2026-12-08T05:38:26.418Z"
+    },
+    {
+      "id": "ee912306-13e2-439e-89eb-275a942a7a52",
+      "group_id": "0a4f4f69-69cb-4145-8c48-b64cb87effa0",
+      "token": "0a4f4f69-69cb-4145-8c48-b64cb87effa0_1796710538268_2zj6s79r92q",
+      "expires_at": "2026-12-09T06:15:38.268Z",
+      "created_at": "2026-12-08T06:15:38.268Z"
+    },
+    {
+      "id": "48e44d3f-cf0b-491e-8f7a-c4ca0c96a767",
+      "group_id": "8f3927b5-ff9e-49df-a660-85cb8208a0fd",
+      "token": "8f3927b5-ff9e-49df-a660-85cb8208a0fd_1797325791707_aieoguhqqdw",
+      "expires_at": "2026-12-16T09:09:51.707Z",
+      "created_at": "2026-12-15T09:09:51.707Z"
+    }
+  ],
+  "activity_notifications": [
+    {
+      "id": "0bad6fdf-23f6-47c4-9ed2-4a2ed0bc7975",
+      "type": "EXPENSE_DELETED",
+      "title": "Expense deleted",
+      "message": "Dinner",
+      "group_id": "0a4f4f69-69cb-4145-8c48-b64cb87effa0",
+      "group_name": "Hello",
+      "currency": "INR",
+      "amount_minor": 5000,
+      "target_emails": "[\"srini@gmail.com\",\"ram@gmail.com\"]",
+      "created_at": "2026-12-08T10:23:56.350Z"
+    },
+    {
+      "id": "d0e6bca1-b4a6-46ee-81f3-94df6b0c364e",
+      "type": "EXPENSE_DELETED",
+      "title": "Expense deleted",
+      "message": "Food",
+      "group_id": "0a4f4f69-69cb-4145-8c48-b64cb87effa0",
+      "group_name": "Hello",
+      "currency": "INR",
+      "amount_minor": 25800,
+      "target_emails": "[\"srini@gmail.com\",\"ram@gmail.com\"]",
+      "created_at": "2026-12-08T10:28:33.713Z"
+    },
+    {
+      "id": "3c29cc87-d776-4406-a069-e433ed71a49e",
+      "type": "EXPENSE_DELETED",
+      "title": "Expense deleted",
+      "message": "Fish",
+      "group_id": "0a4f4f69-69cb-4145-8c48-b64cb87effa0",
+      "group_name": "Hello",
+      "currency": "INR",
+      "amount_minor": 2500,
+      "target_emails": "[\"srini@gmail.com\",\"ram@gmail.com\"]",
+      "created_at": "2026-12-08T10:30:04.038Z"
+    },
+    {
+      "id": "70897bc8-0160-409d-9688-e34cb30a664c",
+      "type": "EXPENSE_DELETED",
+      "title": "Expense deleted",
+      "message": "Cab",
+      "group_id": "0a4f4f69-69cb-4145-8c48-b64cb87effa0",
+      "group_name": "Hello",
+      "currency": "INR",
+      "amount_minor": 25000,
+      "target_emails": "[\"srini@gmail.com\",\"ram@gmail.com\"]",
+      "created_at": "2026-12-08T10:35:33.773Z"
+    },
+    {
+      "id": "5566b916-5ca7-4335-bc71-677b3530fd66",
+      "type": "EXPENSE_DELETED",
+      "title": "Expense deleted",
+      "message": "intial add",
+      "group_id": "8f3927b5-ff9e-49df-a660-85cb8208a0fd",
+      "group_name": "Ph",
+      "currency": "INR",
+      "amount_minor": 200000,
+      "target_emails": "[\"phani@gmail.com\"]",
+      "created_at": "2026-12-15T08:56:54.415Z"
+    }
+  ]
+}

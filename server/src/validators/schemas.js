@@ -17,6 +17,7 @@ const createGroupSchema = z.object({
   type: z.string().trim().min(1).max(40).optional().default('OTHER'),
   customTypeLabel: z.string().trim().max(80).optional(),
   currency: z.string().regex(/^[A-Z]{3}$/).optional().default('INR'),
+  budget: z.number().finite().nonnegative().max(1000000000).nullable().optional(),
   simplifyDebts: z.boolean().optional().default(true),
   members: z.array(memberSchema).max(100).optional().default([]),
 });
@@ -27,6 +28,7 @@ const updateGroupSchema = z.object({
   type: z.string().trim().min(1).max(40).optional(),
   customTypeLabel: z.string().trim().max(80).optional(),
   currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+  budget: z.number().finite().nonnegative().max(1000000000).nullable().optional(),
   simplifyDebts: z.boolean().optional(),
 });
 

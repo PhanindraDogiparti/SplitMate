@@ -321,14 +321,14 @@ export default function GroupAnalyticsPage() {
             </p>
           </div>
 
-          <div className="min-w-0 rounded-2xl border border-emerald-200/80 bg-white p-3 shadow-2xs sm:p-5 dark:border-emerald-900/50 dark:bg-zinc-900">
-            <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+          <div className="min-w-0 rounded-2xl border border-indigo-200/80 bg-white p-3 shadow-2xs sm:p-5 dark:border-indigo-900/50 dark:bg-zinc-900">
+            <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
               <BarChart3 className="h-4 w-4 shrink-0" />
               <span className="truncate text-[10px] font-bold uppercase tracking-wider sm:text-xs">
                 Settled
               </span>
             </div>
-            <p className="mt-2 truncate font-display text-base font-extrabold tabular-nums text-emerald-600 sm:text-2xl dark:text-emerald-400">
+            <p className="mt-2 truncate font-display text-base font-extrabold tabular-nums text-indigo-600 sm:text-2xl dark:text-indigo-400">
               {formatCurrency(totalSettled, currency)}
             </p>
             <p className="mt-1 truncate text-[10px] text-slate-500 sm:text-xs dark:text-zinc-400">
@@ -346,7 +346,7 @@ export default function GroupAnalyticsPage() {
             <p
               className={`mt-2 truncate font-display text-base font-extrabold tabular-nums sm:text-2xl ${
                 yourBalance > 0
-                  ? "text-emerald-600 dark:text-emerald-400"
+                  ? "text-indigo-600 dark:text-indigo-400"
                   : yourBalance < 0
                     ? "text-rose-600 dark:text-rose-400"
                     : "text-slate-700 dark:text-zinc-300"

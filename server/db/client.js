@@ -23,6 +23,7 @@ async function initializeDatabase() {
   for (const statement of schema) {
     await client.execute(statement);
   }
+  await client.execute('ALTER TABLE groups ADD COLUMN budget_minor INTEGER').catch(() => {});
 }
 
 module.exports = { client, initializeDatabase };

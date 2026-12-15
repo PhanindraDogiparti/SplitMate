@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowUpDown,
-  BarChart3,
   Calendar,
   Check,
   CheckCircle2,
@@ -12,11 +11,15 @@ import {
   Filter,
   HandCoins,
   Handshake,
+  Home,
   Link2,
+  ListChecks,
   Loader2,
+  Plane,
   Plus,
   Receipt,
   RotateCcw,
+  Scale,
   Shield,
   SlidersHorizontal,
   Share2,
@@ -25,6 +28,7 @@ import {
   Trash2,
   UserPlus,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout";
@@ -32,6 +36,7 @@ import GroupSettlementSection, {
   type CompletedSettlementItem,
 } from "../components/GroupSettlementSection";
 import GroupBillsSection, {
+  type DeletedExpenseItem,
   type ExpenseAllocationItem,
   type GroupExpenseItem,
   type SplitMethod,
@@ -67,10 +72,12 @@ interface GroupDetailData {
   type: GroupType;
   customTypeLabel?: string;
   currency: string;
+  budget?: number;
   simplifyDebts: boolean;
   members: GroupMemberItem[];
   expenses: GroupExpenseItem[];
   completedSettlements: CompletedSettlementItem[];
+  deletedExpenses?: DeletedExpenseItem[];
 }
 
 interface SettlementToastData {
@@ -278,6 +285,7 @@ function normalizeGroupDetail(raw: Record<string, unknown>, fallbackId: string):
     type: normalizeGroupType(raw.type),
     customTypeLabel: raw.customTypeLabel ? String(raw.customTypeLabel) : undefined,
     currency: String(raw.currency ?? "INR"),
+    budget: Number(raw.budget) > 0 ? Number(raw.budget) : undefined,
     simplifyDebts: raw.simplifyDebts !== false,
     members:
       members.length > 0
@@ -285,6 +293,15 @@ function normalizeGroupDetail(raw: Record<string, unknown>, fallbackId: string):
         : [{ id: "you", name: "You", email: "", isCurrentUser: true, role: "ADMIN", netBalance: 0 }],
     expenses,
     completedSettlements,
+    deletedExpenses: Array.isArray(raw.deletedExpenses)
+      ? raw.deletedExpenses.map((d: Record<string, unknown>, i: number) => ({
+          id: String(d.id ?? `del_${i}`),
+          title: String(d.title ?? "Deleted expense"),
+          totalAmount: Number(d.totalAmount ?? 0),
+          currency: String(d.currency ?? raw.currency ?? "INR"),
+          deletedAt: String(d.deletedAt ?? ""),
+        }))
+      : [],
   };
 }
 
@@ -325,8 +342,17 @@ export default function GroupDetailsPage() {
     return () => clearInterval(timer);
   }, []);
 
-  const [group, setGroup] = useState<GroupDetailData | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const groupCacheKey = resolvedGroupId ? `splitmate_group_cache:${resolvedGroupId}` : "";
+  const [group, setGroup] = useState<GroupDetailData | null>(() => {
+    if (!groupCacheKey) return null;
+    try {
+      const cached = sessionStorage.getItem(groupCacheKey);
+      return cached ? (JSON.parse(cached) as GroupDetailData) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState<boolean>(() => !group);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const groupExpenseVersionRef = useRef<string | null>(null);
@@ -338,12 +364,11 @@ export default function GroupDetailsPage() {
       return;
     }
 
-    if (showLoading) setLoading(true);
+    if (showLoading && !group) setLoading(true);
     setLoadError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/api/v1/groups/${resolvedGroupId}`, {
         headers: getAuthHeaders(),
-        cache: "no-store",
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.message || "Failed to load group details.");
@@ -355,15 +380,20 @@ export default function GroupDetailsPage() {
       const nextGroup = normalizeGroupDetail(rawData, resolvedGroupId);
       groupExpenseVersionRef.current = getExpenseVersionToken(nextGroup.expenses);
       setGroup(nextGroup);
+      try {
+        sessionStorage.setItem(groupCacheKey, JSON.stringify(nextGroup));
+      } catch {
+        // ignore storage quota errors
+      }
     } catch (err) {
       const message =
         err instanceof Error ? err.message : `Could not connect to backend at ${API_BASE_URL}.`;
-      if (showLoading) setLoadError(message);
-      else throw new Error(message);
+      if (showLoading && !group) setLoadError(message);
+      else if (!showLoading) throw new Error(message);
     } finally {
       if (showLoading) setLoading(false);
     }
-  }, [resolvedGroupId]);
+  }, [resolvedGroupId, groupCacheKey]);
 
   useEffect(() => {
     fetchGroupDetail();
@@ -876,6 +906,40 @@ export default function GroupDetailsPage() {
     }
   }
 
+  const [deletingExpenseId, setDeletingExpenseId] = useState<string | null>(null);
+
+  async function handleDeleteExpense(exp: GroupExpenseItem) {
+    if (!group || deletingExpenseId) return;
+    const confirmed = window.confirm(`Delete "${exp.title}" (${formatINR(exp.totalAmount, currencyCode)})?`);
+    if (!confirmed) return;
+
+    setDeletingExpenseId(exp.id);
+    setAlertBanner(null);
+    try {
+      const res = await fetch(
+        `${API_BASE_URL}/api/v1/groups/${encodeURIComponent(group.id)}/expenses/${encodeURIComponent(exp.id)}`,
+        {
+          method: "DELETE",
+          headers: getAuthHeaders(),
+        },
+      );
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.message || "Failed to delete expense.");
+
+      setAlertBanner({ type: "success", text: `Deleted "${exp.title}".` });
+      window.dispatchEvent(new Event("splitmate:expenses-updated"));
+      window.dispatchEvent(new Event("splitmate:notifications-refresh"));
+      await fetchGroupDetail(false);
+    } catch (err) {
+      setAlertBanner({
+        type: "error",
+        text: err instanceof Error ? err.message : "Failed to delete expense.",
+      });
+    } finally {
+      setDeletingExpenseId(null);
+    }
+  }
+
   async function handleLeaveGroup() {
     if (!group) return;
     if (Math.abs(myNetBalance) > 0.01) {
@@ -986,15 +1050,6 @@ export default function GroupDetailsPage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">All Groups</span>
           </Link>
-          <Link
-            to={`/groups/${group.id}/analytics`}
-            state={{ group }}
-            aria-label="Group insights"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 sm:px-3 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
-          >
-            <BarChart3 className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Insights</span>
-          </Link>
           <button
             type="button"
             onClick={handleGenerateShareToken}
@@ -1038,19 +1093,19 @@ export default function GroupDetailsPage() {
           key={celebrationToast.id}
           role="status"
           aria-live="polite"
-          className="animate-settle-toast fixed top-16 right-3 left-3 z-50 mx-auto w-auto max-w-sm overflow-hidden rounded-2xl border border-emerald-400 bg-white shadow-2xl sm:top-20 sm:right-6 sm:left-auto dark:border-emerald-600 dark:bg-zinc-900"
+          className="animate-settle-toast fixed top-16 right-3 left-3 z-50 mx-auto w-auto max-w-sm overflow-hidden rounded-2xl border border-indigo-400 bg-white shadow-2xl sm:top-20 sm:right-6 sm:left-auto dark:border-indigo-600 dark:bg-zinc-900"
         >
           <div className="flex items-center gap-3 p-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
               <Check className="h-5 w-5 stroke-[3]" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-display text-sm font-extrabold text-emerald-700 dark:text-emerald-300">
+                <p className="font-display text-sm font-extrabold text-indigo-700 dark:text-indigo-300">
                   {celebrationToast.headline}
                 </p>
                 {celebrationToast.amountLabel && (
-                  <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-emerald-800 tabular-nums dark:bg-emerald-950 dark:text-emerald-200">
+                  <span className="rounded-lg bg-indigo-100 px-2 py-0.5 text-xs font-extrabold text-indigo-800 tabular-nums dark:bg-indigo-950 dark:text-indigo-200">
                     {celebrationToast.amountLabel}
                   </span>
                 )}
@@ -1068,8 +1123,8 @@ export default function GroupDetailsPage() {
               <X className="h-4 w-4" />
             </button>
           </div>
-          <div className="h-1 w-full bg-emerald-100 dark:bg-emerald-950">
-            <div className="animate-toast-progress h-full bg-emerald-500" />
+          <div className="h-1 w-full bg-indigo-100 dark:bg-indigo-950">
+            <div className="animate-toast-progress h-full bg-indigo-500" />
           </div>
         </div>
       )}
@@ -1087,7 +1142,7 @@ export default function GroupDetailsPage() {
             className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
               alertBanner.type === "error"
                 ? "border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-200"
-                : "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200"
+                : "border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200"
             }`}
           >
             <div className="flex items-center gap-2">
@@ -1104,19 +1159,19 @@ export default function GroupDetailsPage() {
           </div>
         )}
 
-        {/* COMPACT MOBILE-FRIENDLY GROUP SUMMARY */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:p-5 dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 dark:border-zinc-800">
-            <div className="flex items-center gap-1.5">
-              <span className="inline-flex h-7 items-center gap-1 rounded-full bg-indigo-100 px-2.5 text-xs font-bold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
-                {group.type === "CUSTOM" && <Tag className="h-3 w-3" />}
-                {group.type === "CUSTOM" && group.customTypeLabel ? group.customTypeLabel : group.type}
-              </span>
-              <span className="inline-flex h-7 items-center gap-1 rounded-full bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 dark:bg-zinc-800 dark:text-zinc-200">
-                <Users className="h-3.5 w-3.5" />
-                {membersList.length}
-              </span>
-            </div>
+        {/* MODERN GRADIENT GROUP BANNER */}
+        <section className="relative -mx-3 -mt-3 overflow-hidden bg-gradient-to-br from-purple-700 via-purple-800 to-indigo-900 px-4 pt-3 pb-5 text-white shadow-md sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-6">
+          <div className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-white/10 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-12 -left-10 h-36 w-36 rounded-full bg-indigo-400/20 blur-2xl" />
+
+          <div className="relative flex items-center justify-between gap-2">
+            <Link
+              to="/group"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/15 px-3 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Groups</span>
+            </Link>
 
             <div className="flex items-center gap-1.5">
               <button
@@ -1126,131 +1181,204 @@ export default function GroupDetailsPage() {
                   setCopiedLink(true);
                   setTimeout(() => setCopiedLink(false), 2000);
                 }}
-                className="inline-flex h-7 items-center gap-1 rounded-full border border-slate-300 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 cursor-pointer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/15 px-3 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25 cursor-pointer"
               >
-                {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Link2 className="h-3.5 w-3.5" />}
+                {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Link2 className="h-3.5 w-3.5" />}
                 <span>{copiedLink ? "Copied" : "Invite"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleToggleSimplifyDebts}
-                className={`inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition cursor-pointer ${
-                  group.simplifyDebts
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200"
-                    : "border-slate-300 bg-slate-50 text-slate-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>Simplify: {group.simplifyDebts ? "ON" : "OFF"}</span>
               </button>
             </div>
           </div>
 
-          <div className="mt-3 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                Your Net Position
-              </p>
-              {Math.abs(myNetBalance) < 0.01 ? (
-                <div className="mt-1 flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="h-5 w-5" />
-                  <span className="font-display text-xl font-extrabold sm:text-2xl">All settled up</span>
+          <div className="relative mt-4 flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15 shadow-inner backdrop-blur-md sm:h-15 sm:w-15">
+                {group.type === "TRIP" ? (
+                  <Plane className="h-6.5 w-6.5 text-white" />
+                ) : group.type === "ROOMMATE" ? (
+                  <Home className="h-6.5 w-6.5 text-white" />
+                ) : group.type === "FRIENDS" ? (
+                  <Users className="h-6.5 w-6.5 text-white" />
+                ) : (
+                  <ListChecks className="h-6.5 w-6.5 text-white" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <h2 className="truncate font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                  {group.name}
+                </h2>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white/95 backdrop-blur-xs">
+                    <Users className="h-3 w-3" />
+                    {membersList.length} {membersList.length === 1 ? "person" : "people"}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-purple-100 backdrop-blur-xs">
+                    {group.type === "CUSTOM" && group.customTypeLabel ? group.customTypeLabel : group.type}
+                  </span>
                 </div>
-              ) : myNetBalance > 0 ? (
-                <div className="mt-0.5">
-                  <p className="font-display text-2xl font-black text-emerald-600 tabular-nums sm:text-3xl dark:text-emerald-400">
-                    +{formatINR(myNetBalance, currencyCode)}
-                  </p>
-                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                    Friends owe you in this group
-                  </p>
-                </div>
-              ) : (
-                <div className="mt-0.5">
-                  <p className="font-display text-2xl font-black text-rose-600 tabular-nums sm:text-3xl dark:text-rose-400">
-                    {formatINR(Math.abs(myNetBalance), currencyCode)}
-                  </p>
-                  <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">
-                    Total you need to pay back
-                  </p>
-                </div>
-              )}
+              </div>
             </div>
 
-            <div className="grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-200 bg-slate-50 py-2 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 sm:min-w-[330px]">
-              <div className="px-2.5 text-center">
-                <p className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400">Total</p>
-                <p className="mt-0.5 truncate font-display text-xs font-extrabold text-slate-900 tabular-nums sm:text-sm dark:text-white">
+            <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-white/15 bg-black/20 p-3 backdrop-blur-md sm:min-w-[260px]">
+              <div className="px-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-purple-200/80">
+                  Total Spend
+                </p>
+                <p className="mt-0.5 font-display text-base font-extrabold tabular-nums text-white sm:text-lg">
                   {formatINR(totalGroupSpend, currencyCode)}
                 </p>
               </div>
-              <div className="px-2.5 text-center">
-                <p className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400">Your Share</p>
-                <p className="mt-0.5 truncate font-display text-xs font-extrabold text-indigo-600 tabular-nums sm:text-sm dark:text-indigo-400">
-                  {formatINR(myPersonalGroupSpend, currencyCode)}
+              <div className="border-l border-white/15 px-2 pl-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-purple-200/80">
+                  Your Share
                 </p>
-              </div>
-              <div className="px-2.5 text-center">
-                <p className="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400">Settled</p>
-                <p className="mt-0.5 truncate font-display text-xs font-extrabold text-emerald-600 tabular-nums sm:text-sm dark:text-emerald-400">
-                  {formatINR(totalGroupSettled, currencyCode)}
+                <p className="mt-0.5 font-display text-base font-extrabold tabular-nums text-white sm:text-lg">
+                  {formatINR(myPersonalGroupSpend, currencyCode)}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Mobile Primary CTA Buttons */}
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:hidden">
-            <Link
-              to={`/expenses?groupId=${group.id}`}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white shadow-xs active:scale-[0.99]"
-            >
-              <Plus className="h-4 w-4" />
-              Add Expense
-            </Link>
-            <button
-              type="button"
-              onClick={() => setMobileTab("SETTLE")}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-emerald-400 bg-emerald-600 px-3 text-xs font-bold text-white active:scale-[0.99] dark:border-emerald-700 cursor-pointer"
-            >
-              <HandCoins className="h-4 w-4" />
-              Settle ({pendingTransfers.length})
-            </button>
-          </div>
+          {group.budget && group.budget > 0 && (
+            <div className="relative mt-4 rounded-2xl border border-white/15 bg-black/20 p-3 backdrop-blur-md">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-purple-100">
+                  <Wallet className="h-3.5 w-3.5 text-purple-200" />
+                  Group Budget ({formatINR(group.budget, currencyCode)})
+                </span>
+                <span
+                  className={`font-bold tabular-nums ${
+                    totalGroupSpend > group.budget ? "text-rose-300" : "text-emerald-300"
+                  }`}
+                >
+                  {totalGroupSpend > group.budget
+                    ? `Over by ${formatINR(totalGroupSpend - group.budget, currencyCode)}`
+                    : `${formatINR(group.budget - totalGroupSpend, currencyCode)} left`}
+                </span>
+              </div>
+              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/15">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    totalGroupSpend > group.budget ? "bg-rose-400" : "bg-emerald-400"
+                  }`}
+                  style={{ width: `${Math.min(100, Math.round((totalGroupSpend / group.budget) * 100))}%` }}
+                />
+              </div>
+            </div>
+          )}
         </section>
 
-        {/* 3-TAB MOBILE NAVIGATION (Transactions / Settle / Members) */}
-        <nav
-          aria-label="Group sections"
-          className="sticky top-14 z-20 grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 backdrop-blur-md lg:hidden dark:border-zinc-800 dark:bg-zinc-900"
-        >
-          {[
-            { id: "EXPENSES" as const, label: `Transactions (${totalActivityCount})`, icon: Receipt },
-            { id: "SETTLE" as const, label: `Settle (${pendingTransfers.length})`, icon: Handshake },
-            { id: "MEMBERS" as const, label: `Members (${membersList.length})`, icon: Users },
-          ].map(({ id, label, icon: Icon }) => {
-            const active = mobileTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setMobileTab(id)}
-                className={`flex h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition cursor-pointer ${
-                  active
-                    ? "bg-white text-indigo-600 shadow-xs dark:bg-zinc-800 dark:text-white"
-                    : "text-slate-600 hover:text-slate-900 dark:text-zinc-300 dark:hover:text-white"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        {/* OVERALL GROUP BALANCE + INDENTED MEMBER LINES */}
+        <section className="space-y-2">
+          {Math.abs(myNetBalance) < 0.01 ? (
+            <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/80 px-3.5 py-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/30">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                <Check className="h-3.5 w-3.5 stroke-[3]" />
+              </span>
+              <p className="font-display text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                All settled up in this group
+              </p>
+            </div>
+          ) : myNetBalance > 0 ? (
+            <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                <Check className="h-3.5 w-3.5 stroke-[3]" />
+              </span>
+              <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                You are owed{" "}
+                <span className="tabular-nums text-emerald-600 dark:text-emerald-400">
+                  {formatINR(myNetBalance, currencyCode)}
+                </span>{" "}
+                overall
+              </p>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2.5 rounded-2xl border border-orange-200/80 bg-orange-50/60 px-3.5 py-2.5 dark:border-orange-900/50 dark:bg-orange-950/20">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white">
+                <Scale className="h-3.5 w-3.5" />
+              </span>
+              <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                You owe{" "}
+                <span className="tabular-nums text-orange-600 dark:text-orange-400">
+                  {formatINR(Math.abs(myNetBalance), currencyCode)}
+                </span>{" "}
+                overall
+              </p>
+            </div>
+          )}
+
+          {pendingTransfers.filter((t) => t.fromId === currentUserMemberId || t.toId === currentUserMemberId).length > 0 && (
+            <div className="ml-1 space-y-0.5 border-l-2 border-slate-200 pl-3 text-xs text-slate-600 dark:border-zinc-800 dark:text-zinc-300">
+              {pendingTransfers
+                .filter((t) => t.fromId === currentUserMemberId || t.toId === currentUserMemberId)
+                .map((t, idx) => {
+                  const isYouOwe = t.fromId === currentUserMemberId;
+                  return (
+                    <p key={idx}>
+                      {isYouOwe ? `You owe ${t.toName} ` : `${t.fromName} owes you `}
+                      <span
+                        className={`font-semibold tabular-nums ${
+                          isYouOwe
+                            ? "text-orange-600 dark:text-orange-400"
+                            : "text-emerald-600 dark:text-emerald-400"
+                        }`}
+                      >
+                        {formatINR(t.amount, currencyCode)}
+                      </span>
+                    </p>
+                  );
+                })}
+            </div>
+          )}
+        </section>
+
+        {/* HORIZONTAL ACTION PILLS (MATCHING SCREENSHOT 2) */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileTab("EXPENSES")}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+              mobileTab === "EXPENSES"
+                ? "border-purple-700 bg-purple-700 text-white shadow-2xs"
+                : "border-slate-200 bg-white text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+            }`}
+          >
+            <Receipt className="h-3.5 w-3.5" />
+            <span>Expenses ({totalActivityCount})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab("SETTLE")}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+              mobileTab === "SETTLE"
+                ? "border-purple-700 bg-purple-700 text-white shadow-2xs"
+                : "border-slate-200 bg-white text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+            }`}
+          >
+            <Scale className="h-3.5 w-3.5" />
+            <span>Settle up ({pendingTransfers.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab("MEMBERS")}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+              mobileTab === "MEMBERS"
+                ? "border-purple-700 bg-purple-700 text-white shadow-2xs"
+                : "border-slate-200 bg-white text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" />
+            <span>Members ({membersList.length})</span>
+          </button>
+          <Link
+            to={`/expenses?groupId=${group.id}`}
+            className="shrink-0 rounded-full border border-purple-200 bg-purple-50 px-4 py-1.5 text-xs font-bold text-purple-700 dark:border-purple-800 dark:bg-purple-950/50 dark:text-purple-300"
+          >
+            + Add expense
+          </Link>
+        </div>
 
         {/* 12-COLUMN WORKSPACE */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6">
+        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:gap-4">
           <GroupBillsSection
             groupId={group.id}
             mobileTab={mobileTab}
@@ -1259,6 +1387,7 @@ export default function GroupDetailsPage() {
             expensesList={expensesList}
             filteredExpenses={filteredExpenses}
             settlementsList={settlementsList}
+            deletedExpenses={group.deletedExpenses}
             expenseFilter={expenseFilter}
             expenseSort={expenseSort}
             searchExpense={searchExpense}
@@ -1271,6 +1400,8 @@ export default function GroupDetailsPage() {
             onOpenFilterModal={openFilterModal}
             onResetFilters={resetAllFilters}
             onEditExpense={setEditingExpense}
+            onDeleteExpense={handleDeleteExpense}
+            deletingExpenseId={deletingExpenseId}
             onToggleExpenseSettled={handleToggleExpenseSettled}
           />
 
@@ -1289,10 +1420,10 @@ export default function GroupDetailsPage() {
 
             {/* MEMBERS */}
             <div className={`${mobileTab === "MEMBERS" ? "block" : "hidden"} space-y-3 lg:block`}>
-              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:p-5 dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-5 dark:border-zinc-800 dark:bg-zinc-900">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
                       <Users className="h-4 w-4" />
                     </span>
                     <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
@@ -1303,7 +1434,7 @@ export default function GroupDetailsPage() {
                     <button
                       type="button"
                       onClick={() => setMembersModalOpen(true)}
-                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-purple-700 px-3.5 text-xs font-bold text-white shadow-2xs transition hover:bg-purple-800 cursor-pointer"
                     >
                       <UserPlus className="h-3.5 w-3.5" />
                       <span>Manage</span>
@@ -1315,30 +1446,35 @@ export default function GroupDetailsPage() {
                   {membersList.map((m) => {
                     const stats = memberSettlementStats[m.id] ?? { paidOut: 0, received: 0 };
                     return (
-                      <div key={m.id} className="flex items-center justify-between gap-2 py-2.5">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                              {m.isCurrentUser ? `${m.name} (You)` : m.name}
-                            </span>
-                            {m.role === "ADMIN" && <Shield className="h-3.5 w-3.5 shrink-0 text-indigo-500" />}
-                          </div>
-                          <p className="truncate text-xs text-slate-500 dark:text-zinc-400">{m.email}</p>
-
-                          {(stats.paidOut > 0 || stats.received > 0) && (
-                            <div className="mt-1 flex flex-wrap gap-1.5">
-                              {stats.paidOut > 0 && (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800 tabular-nums dark:bg-emerald-950 dark:text-emerald-200">
-                                  Paid {formatINR(stats.paidOut, currencyCode)}
-                                </span>
-                              )}
-                              {stats.received > 0 && (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-800 tabular-nums dark:bg-indigo-950 dark:text-indigo-200">
-                                  Got {formatINR(stats.received, currencyCode)}
-                                </span>
-                              )}
+                      <div key={m.id} className="flex items-center justify-between gap-2.5 py-2.5">
+                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-purple-100 to-indigo-100 font-display text-xs font-extrabold text-purple-800 dark:from-purple-950 dark:to-indigo-950 dark:text-purple-200">
+                            {m.name.charAt(0).toUpperCase()}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                                {m.isCurrentUser ? `${m.name} (You)` : m.name}
+                              </span>
+                              {m.role === "ADMIN" && <Shield className="h-3.5 w-3.5 shrink-0 text-purple-600 dark:text-purple-400" />}
                             </div>
-                          )}
+                            <p className="truncate text-xs text-slate-500 dark:text-zinc-400">{m.email}</p>
+
+                            {(stats.paidOut > 0 || stats.received > 0) && (
+                              <div className="mt-1 flex flex-wrap gap-1.5">
+                                {stats.paidOut > 0 && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 px-2 py-0.5 text-[11px] font-bold text-purple-700 tabular-nums dark:bg-purple-950/60 dark:text-purple-300">
+                                    Paid {formatINR(stats.paidOut, currencyCode)}
+                                  </span>
+                                )}
+                                {stats.received > 0 && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 tabular-nums dark:bg-emerald-950/60 dark:text-emerald-300">
+                                    Got {formatINR(stats.received, currencyCode)}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
 
                         <div className="shrink-0 text-right">
@@ -1347,8 +1483,8 @@ export default function GroupDetailsPage() {
                               m.netBalance > 0.009
                                 ? "text-emerald-600 dark:text-emerald-400"
                                 : m.netBalance < -0.009
-                                  ? "text-rose-600 dark:text-rose-400"
-                                  : "text-slate-600 dark:text-zinc-300"
+                                  ? "text-orange-600 dark:text-orange-400"
+                                  : "text-slate-500 dark:text-zinc-400"
                             }`}
                           >
                             {m.netBalance > 0.009

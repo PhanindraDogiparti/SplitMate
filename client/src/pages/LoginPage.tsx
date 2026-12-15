@@ -147,7 +147,7 @@ export default function LoginPage() {
               <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm">
                 <div className="flex items-center justify-between text-xs text-indigo-100">
                   <span>Goa Weekend Trip</span>
-                  <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 font-semibold text-emerald-200">
+                  <span className="rounded-full bg-indigo-400/20 px-2.5 py-0.5 font-semibold text-indigo-200">
                     Settled smartly
                   </span>
                 </div>
@@ -163,7 +163,7 @@ export default function LoginPage() {
               </div>
 
               <div className="flex items-center gap-2 text-xs text-indigo-100">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" />
+                <ShieldCheck className="h-4 w-4 shrink-0 text-indigo-300" />
                 <span>Protected with encrypted sessions &amp; strict privacy controls</span>
               </div>
             </div>

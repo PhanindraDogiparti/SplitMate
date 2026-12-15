@@ -18,6 +18,7 @@ import {
   Search,
   ShoppingBag,
   SlidersHorizontal,
+  Trash2,
   Utensils,
   Wifi,
   type LucideIcon,
@@ -53,6 +54,14 @@ export interface GroupExpenseItem {
   updatedAt?: string;
 }
 
+export interface DeletedExpenseItem {
+  id: string;
+  title: string;
+  totalAmount: number;
+  currency: string;
+  deletedAt: string;
+}
+
 interface GroupBillsSectionProps {
   groupId: string;
   mobileTab: "SETTLE" | "EXPENSES" | "MEMBERS";
@@ -61,6 +70,7 @@ interface GroupBillsSectionProps {
   expensesList: GroupExpenseItem[];
   filteredExpenses: GroupExpenseItem[];
   settlementsList: CompletedSettlementItem[];
+  deletedExpenses?: DeletedExpenseItem[];
   expenseFilter: "ALL" | "PENDING" | "COMPLETED";
   expenseSort: "RECENT" | "AMOUNT_DESC" | "AMOUNT_ASC" | "MY_SHARE_DESC";
   searchExpense: string;
@@ -73,12 +83,15 @@ interface GroupBillsSectionProps {
   onOpenFilterModal: () => void;
   onResetFilters: () => void;
   onEditExpense: (expense: GroupExpenseItem) => void;
+  onDeleteExpense?: (expense: GroupExpenseItem) => void;
+  deletingExpenseId?: string | null;
   onToggleExpenseSettled: (expense: GroupExpenseItem) => void;
 }
 
 type UnifiedFeedEntry =
   | { kind: "BILL"; sortTime: number; sortAmount: number; expense: GroupExpenseItem }
-  | { kind: "SETTLEMENT"; sortTime: number; sortAmount: number; settlement: CompletedSettlementItem };
+  | { kind: "SETTLEMENT"; sortTime: number; sortAmount: number; settlement: CompletedSettlementItem }
+  | { kind: "DELETED"; sortTime: number; sortAmount: number; deleted: DeletedExpenseItem };
 
 const EXPENSE_CATEGORY_ICONS: Record<string, LucideIcon> = {
   Food: Utensils,
@@ -134,6 +147,7 @@ export default function GroupBillsSection({
   expensesList,
   filteredExpenses,
   settlementsList,
+  deletedExpenses = [],
   expenseFilter,
   expenseSort,
   searchExpense,
@@ -146,10 +160,13 @@ export default function GroupBillsSection({
   onOpenFilterModal,
   onResetFilters,
   onEditExpense,
+  onDeleteExpense,
+  deletingExpenseId,
   onToggleExpenseSettled,
 }: GroupBillsSectionProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [entryTypeFilter, setEntryTypeFilter] = useState<"ALL" | "BILLS" | "SETTLEMENTS">("ALL");
+  const [searchOpen, setSearchOpen] = useState(false);
 
   // Hide completed settlements when "Unsettled" (PENDING) status filter is active
   const filteredSettlements = useMemo(() => {
@@ -201,12 +218,25 @@ export default function GroupBillsSection({
       });
     }
 
+    if (showBills && deletedExpenses.length > 0) {
+      const q = searchExpense.trim().toLowerCase();
+      deletedExpenses.forEach((del) => {
+        if (q && !del.title.toLowerCase().includes(q)) return;
+        entries.push({
+          kind: "DELETED",
+          sortTime: parseTimestamp(del.deletedAt),
+          sortAmount: del.totalAmount,
+          deleted: del,
+        });
+      });
+    }
+
     return entries.sort((a, b) => {
       if (expenseSort === "AMOUNT_DESC") return b.sortAmount - a.sortAmount;
       if (expenseSort === "AMOUNT_ASC") return a.sortAmount - b.sortAmount;
       return b.sortTime - a.sortTime; // Default: newest datetime first
     });
-  }, [showBills, showSettlements, filteredExpenses, filteredSettlements, expenseSort]);
+  }, [showBills, showSettlements, filteredExpenses, filteredSettlements, deletedExpenses, searchExpense, expenseSort]);
 
   const visibleCount = unifiedFeed.length;
 
@@ -214,21 +244,33 @@ export default function GroupBillsSection({
     <div
       className={`${
         mobileTab === "EXPENSES" ? "block" : "hidden"
-      } space-y-3 lg:col-span-7 lg:block`}
+      } space-y-2.5 lg:col-span-7 lg:block`}
     >
-      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:p-5 dark:border-zinc-800 dark:bg-zinc-900">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-zinc-800">
-          <div>
-            <h2 className="font-display text-base font-bold text-slate-900 sm:text-lg dark:text-white">
-              Transactions ({visibleCount})
-            </h2>
-            <p className="text-xs text-slate-600 dark:text-zinc-300">
-              Latest first • Tap any bill for shares
-            </p>
+      <div className="bg-transparent p-0 sm:rounded-2xl sm:border sm:border-slate-200/80 sm:bg-white sm:p-4 dark:sm:border-zinc-800 dark:sm:bg-zinc-950">
+        {/* Compact Header Row: Pills + Search Toggle + Filter */}
+        <div className="flex items-center justify-between gap-2 pb-2">
+          <div className="flex items-center gap-1 overflow-x-auto">
+            {[
+              { id: "ALL" as const, label: `All (${filteredExpenses.length + filteredSettlements.length})` },
+              { id: "BILLS" as const, label: `Bills (${filteredExpenses.length})` },
+              { id: "SETTLEMENTS" as const, label: `Settled (${filteredSettlements.length})` },
+            ].map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setEntryTypeFilter(pill.id)}
+                className={`h-7 shrink-0 rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer ${
+                  entryTypeFilter === pill.id
+                    ? "bg-purple-700 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300"
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
             {(activeFilterCount > 0 || searchExpense.trim() !== "" || entryTypeFilter !== "ALL") && (
               <button
                 type="button"
@@ -236,66 +278,61 @@ export default function GroupBillsSection({
                   setEntryTypeFilter("ALL");
                   onResetFilters();
                 }}
-                className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-300 bg-slate-100 px-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 cursor-pointer"
+                title="Reset filters"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:text-zinc-400 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>Reset</span>
               </button>
             )}
 
             <button
               type="button"
-              onClick={onOpenFilterModal}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition cursor-pointer ${
-                activeFilterCount > 0
-                  ? "border-indigo-500 bg-indigo-600 text-white"
-                  : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+              onClick={() => {
+                setSearchOpen((prev) => !prev);
+                if (searchOpen) onSearchChange("");
+              }}
+              aria-label="Search group expenses"
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition cursor-pointer ${
+                searchOpen || searchExpense
+                  ? "bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300"
+                  : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300"
               }`}
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>Filter</span>
+              <Search className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenFilterModal}
+              aria-label="Filter expenses"
+              className={`relative flex h-8 w-8 items-center justify-center rounded-full transition cursor-pointer ${
+                activeFilterCount > 0
+                  ? "bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300"
+                  : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300"
+              }`}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
               {activeFilterCount > 0 && (
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-indigo-600">
-                  {activeFilterCount}
-                </span>
+                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-purple-700" />
               )}
             </button>
           </div>
         </div>
 
-        {/* Quick Pills: All / Bills / Settled */}
-        <div className="mt-3 flex items-center gap-1.5">
-          {[
-            { id: "ALL" as const, label: `All (${filteredExpenses.length + filteredSettlements.length})` },
-            { id: "BILLS" as const, label: `Bills (${filteredExpenses.length})` },
-            { id: "SETTLEMENTS" as const, label: `Settled (${filteredSettlements.length})` },
-          ].map((pill) => (
-            <button
-              key={pill.id}
-              type="button"
-              onClick={() => setEntryTypeFilter(pill.id)}
-              className={`h-8 rounded-lg px-3 text-xs font-bold transition cursor-pointer ${
-                entryTypeFilter === pill.id
-                  ? "bg-indigo-600 text-white"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
-              }`}
-            >
-              {pill.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Search */}
-        <div className="relative mt-3">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-zinc-400" />
-          <input
-            type="text"
-            placeholder="Search bills, payers, or settlements..."
-            value={searchExpense}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="h-10 w-full rounded-xl border border-slate-300 bg-slate-50 pr-3 pl-9 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-500 focus:bg-white dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:bg-zinc-900"
-          />
-        </div>
+        {/* Collapsible Search */}
+        {(searchOpen || searchExpense.trim() !== "") && (
+          <div className="relative mb-2">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              autoFocus
+              placeholder="Search bills, payers, or settlements..."
+              value={searchExpense}
+              onChange={(e) => onSearchChange(e.target.value)}
+              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-8 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-purple-600 focus:bg-white dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+            />
+          </div>
+        )}
 
         {/* Empty State vs Chronological Feed */}
         {visibleCount === 0 ? (
@@ -317,42 +354,81 @@ export default function GroupBillsSection({
             )}
           </div>
         ) : (
-          <div className="mt-3.5 space-y-2.5">
+          <div className="mt-2 divide-y divide-slate-100 dark:divide-zinc-800/80">
             {unifiedFeed.map((item) => {
+              if (item.kind === "DELETED") {
+                const del = item.deleted;
+                const parsedDate = new Date(del.deletedAt);
+                const monthLabel = Number.isNaN(parsedDate.getTime())
+                  ? ""
+                  : parsedDate.toLocaleDateString("en-IN", { month: "short" });
+                const dayLabel = Number.isNaN(parsedDate.getTime())
+                  ? ""
+                  : String(parsedDate.getDate()).padStart(2, "0");
+
+                return (
+                  <div
+                    key={`deleted-${del.id}`}
+                    className="flex items-center gap-3 py-3 opacity-75"
+                  >
+                    <div className="w-8 shrink-0 text-center leading-tight">
+                      <p className="text-[10px] font-medium uppercase text-slate-400">{monthLabel}</p>
+                      <p className="text-sm font-semibold text-slate-500">{dayLabel}</p>
+                    </div>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-400">
+                      <Trash2 className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-slate-500 line-through dark:text-zinc-400">
+                        {del.title}
+                      </p>
+                      <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                        Deleted from group
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-sm font-bold tabular-nums text-slate-400 line-through">
+                        {formatINR(del.totalAmount, del.currency || currencyCode)}
+                      </p>
+                    </div>
+                  </div>
+                );
+              }
+
               if (item.kind === "SETTLEMENT") {
                 const cs = item.settlement;
                 const isFlashing = Boolean(recentlySettledIds[cs.id]);
+                const parsedDate = new Date(cs.completedAt);
+                const monthLabel = Number.isNaN(parsedDate.getTime())
+                  ? ""
+                  : parsedDate.toLocaleDateString("en-IN", { month: "short" });
+                const dayLabel = Number.isNaN(parsedDate.getTime())
+                  ? ""
+                  : String(parsedDate.getDate()).padStart(2, "0");
+
                 return (
                   <div
                     key={`settlement-${cs.id}`}
-                    className={`flex items-center justify-between gap-2.5 rounded-2xl border border-emerald-300/80 bg-emerald-50/70 p-3 sm:p-3.5 dark:border-emerald-700/60 dark:bg-emerald-950/35 ${
+                    className={`flex items-center gap-3 py-3 ${
                       isFlashing ? "animate-settled-flash" : ""
                     }`}
                   >
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                        <HandCoins className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1 text-xs font-bold text-slate-900 sm:text-sm dark:text-white">
-                          <span>{cs.fromId === currentUserMemberId ? "You" : cs.from}</span>
-                          <ArrowRight className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                          <span>{cs.toId === currentUserMemberId ? "You" : cs.to}</span>
-                        </div>
-                        <p className="mt-0.5 text-xs text-slate-600 dark:text-zinc-300">
-                          Settlement via {cs.method} • {cs.completedAt}
-                          {cs.referenceId ? ` • Ref ${cs.referenceId}` : ""}
-                        </p>
-                      </div>
+                    <div className="w-8 shrink-0 text-center leading-tight">
+                      <p className="text-[10px] font-medium uppercase text-slate-400">{monthLabel}</p>
+                      <p className="text-sm font-semibold text-slate-600 dark:text-zinc-300">{dayLabel}</p>
                     </div>
-
-                    <div className="shrink-0 text-right">
-                      <p className="text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
-                        {formatINR(cs.amount, currencyCode)}
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400">
+                      <HandCoins className="h-4.5 w-4.5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-slate-800 sm:text-sm dark:text-zinc-100">
+                        {cs.fromId === currentUserMemberId ? "You" : cs.from} paid{" "}
+                        {cs.toId === currentUserMemberId ? "You" : cs.to}{" "}
+                        <span className="font-bold tabular-nums">{formatINR(cs.amount, currencyCode)}</span>
                       </p>
-                      <span className="inline-block rounded-md bg-emerald-600/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
-                        Settled
-                      </span>
+                      <p className="text-[11px] text-slate-400">
+                        {cs.method}{cs.referenceId ? ` · Ref ${cs.referenceId}` : ""}
+                      </p>
                     </div>
                   </div>
                 );
@@ -368,10 +444,19 @@ export default function GroupBillsSection({
               const netDiff = amountPaidByMe - exp.yourShare;
               const hasLent = netDiff > 0.009;
               const owes = netDiff < -0.009;
+              const notInvolved = amountPaidByMe === 0 && exp.yourShare === 0;
               const isExpanded = expandedId === exp.id;
               const reopenInfo = getReopenStatus(exp, nowMs, reopenWindowMs);
               const isFlashing = Boolean(recentlySettledIds[exp.id]);
               const activeSplits = exp.splits.filter((s) => Number(s.amount) > 0.001);
+
+              const parsedExpDate = new Date(exp.date || exp.createdAt || "");
+              const expMonth = Number.isNaN(parsedExpDate.getTime())
+                ? ""
+                : parsedExpDate.toLocaleDateString("en-IN", { month: "short" });
+              const expDay = Number.isNaN(parsedExpDate.getTime())
+                ? ""
+                : String(parsedExpDate.getDate()).padStart(2, "0");
 
               const settleActionLabel = hasLent
                 ? "Mark as Received"
@@ -382,89 +467,73 @@ export default function GroupBillsSection({
               return (
                 <div
                   key={`bill-${exp.id}`}
-                  className={`overflow-hidden rounded-2xl border transition ${
-                    isFlashing ? "animate-settled-flash" : ""
-                  } ${
-                    exp.isSettled
-                      ? "border-slate-200 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950/60"
-                      : isExpanded
-                        ? "border-indigo-400 bg-white shadow-sm dark:border-indigo-600 dark:bg-zinc-900"
-                        : "border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
-                  }`}
+                  className={`py-2 ${isFlashing ? "animate-settled-flash" : ""}`}
                 >
-                  {/* Compact Clickable Summary Row */}
+                  {/* CLEAN DATE-COLUMN ROW (MATCHING SCREENSHOT 2) */}
                   <button
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? null : exp.id)}
                     aria-expanded={isExpanded}
-                    className="flex w-full items-center justify-between gap-2.5 p-3 text-left sm:p-4 cursor-pointer"
+                    className="flex w-full items-center gap-3 py-1.5 text-left cursor-pointer"
                   >
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-                      >
-                        <CategoryIcon className="h-4 w-4" />
-                      </span>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <h3
-                            className={`truncate text-sm font-bold ${
-                              exp.isSettled
-                                ? "text-slate-500 line-through dark:text-zinc-400"
-                                : "text-slate-900 dark:text-white"
-                            }`}
-                          >
-                            {exp.title}
-                          </h3>
-                          {exp.isSettled && (
-                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                              <CheckCircle2 className="h-3 w-3" />
-                              Done
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-0.5 truncate text-xs text-slate-600 dark:text-zinc-300">
-                          {exp.paidById === currentUserMemberId ? "You" : exp.paidByName} paid{" "}
-                          <span className="font-bold text-slate-900 dark:text-zinc-100">
-                            {formatINR(exp.totalAmount, currencyCode)}
-                          </span>{" "}
-                          • {exp.date}
-                        </p>
-                      </div>
+                    <div className="w-8 shrink-0 text-center leading-tight">
+                      <p className="text-[10px] font-medium uppercase text-slate-400">{expMonth}</p>
+                      <p className="text-sm font-semibold text-slate-600 dark:text-zinc-300">{expDay}</p>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
-                      <div className="text-right">
-                        <p
-                          className={`text-sm font-extrabold tabular-nums ${
+                    <span
+                      aria-hidden="true"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                    >
+                      <CategoryIcon className="h-4.5 w-4.5 stroke-[1.7]" />
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <h3
+                          className={`truncate text-sm font-semibold ${
                             exp.isSettled
-                              ? "text-slate-500 dark:text-zinc-400"
-                              : hasLent
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : owes
-                                  ? "text-rose-600 dark:text-rose-400"
-                                  : "text-slate-600 dark:text-zinc-300"
+                              ? "text-slate-400 line-through dark:text-zinc-500"
+                              : "text-slate-900 dark:text-white"
                           }`}
                         >
-                          {hasLent
-                            ? `+${formatINR(netDiff, currencyCode)}`
-                            : owes
-                              ? `-${formatINR(Math.abs(netDiff), currencyCode)}`
-                              : "Settled"}
+                          {exp.title}
+                        </h3>
+                        {exp.isSettled && (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                        )}
+                      </div>
+                      <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
+                        {notInvolved
+                          ? "You are not involved"
+                          : `${exp.paidById === currentUserMemberId ? "You" : exp.paidByName} paid ${formatINR(exp.totalAmount, currencyCode)}`}
+                      </p>
+                    </div>
+
+                    {!notInvolved && (hasLent || owes) && (
+                      <div className="shrink-0 text-right">
+                        <p
+                          className={`text-[10px] font-medium ${
+                            hasLent
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-orange-600 dark:text-orange-400"
+                          }`}
+                        >
+                          {hasLent ? "you lent" : "you owe"}
                         </p>
-                        <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-                          {hasLent ? "to receive" : owes ? "to pay" : "no balance"}
+                        <p
+                          className={`text-sm font-bold tabular-nums ${
+                            exp.isSettled
+                              ? "line-through text-slate-400 dark:text-zinc-500"
+                              : hasLent
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-orange-600 dark:text-orange-400"
+                          }`}
+                        >
+                          {formatINR(Math.abs(netDiff), currencyCode)}
                         </p>
                       </div>
-
-                      <ChevronDown
-                        className={`h-4 w-4 text-slate-500 transition-transform duration-200 dark:text-zinc-400 ${
-                          isExpanded ? "rotate-180 text-indigo-600 dark:text-indigo-400" : ""
-                        }`}
-                      />
-                    </div>
+                    )}
                   </button>
 
                   {/* Expanded Details Drawer */}
@@ -528,6 +597,17 @@ export default function GroupBillsSection({
 
                       {/* High-Contrast Action Buttons */}
                       <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                        {onDeleteExpense && (
+                          <button
+                            type="button"
+                            disabled={deletingExpenseId === exp.id}
+                            onClick={() => onDeleteExpense(exp)}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>{deletingExpenseId === exp.id ? "Deleting..." : "Delete"}</span>
+                          </button>
+                        )}
                         {!exp.isSettled ? (
                           <>
                             <button
@@ -544,7 +624,7 @@ export default function GroupBillsSection({
                               className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white shadow-xs transition cursor-pointer ${
                                 hasLent
                                   ? "bg-indigo-600 hover:bg-indigo-700"
-                                  : "bg-emerald-600 hover:bg-emerald-700"
+                                  : "bg-indigo-600 hover:bg-indigo-700"
                               }`}
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
