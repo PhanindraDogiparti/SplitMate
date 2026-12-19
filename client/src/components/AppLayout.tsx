@@ -32,6 +32,9 @@ import {
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
+let cachedNotifications: NotificationItem[] = [];
+let lastNotificationsFetchAt = 0;
+
 interface StoredUser {
   id?: string;
   fullName?: string;
@@ -134,10 +137,11 @@ export default function AppLayout({
     .join("");
 
   const notificationReadKey = `splitmate_notifications_last_read:${currentUser.email.toLowerCase()}`;
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(cachedNotifications);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
+  const [liveToast, setLiveToast] = useState<NotificationItem | null>(null);
   const [lastReadAt, setLastReadAt] = useState(
     () => Number(localStorage.getItem(notificationReadKey)) || 0,
   );
@@ -157,10 +161,13 @@ export default function AppLayout({
       return;
     }
 
-    if (!silent) setNotificationsLoading(true);
+    if (!silent && cachedNotifications.length === 0) setNotificationsLoading(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
     try {
       const response = await fetch(`${API_BASE_URL}/api/v1/notifications`, {
         headers: getAuthHeaders(),
+        signal: controller.signal,
       });
       const payload = (await response.json().catch(() => ({}))) as {
         data?: NotificationItem[];
@@ -177,20 +184,28 @@ export default function AppLayout({
           ? preferences.settlements
           : preferences.expenses,
       );
+      cachedNotifications = filtered;
+      lastNotificationsFetchAt = Date.now();
       setNotifications(filtered);
 
-      if (filtered.length > 0 && isPushAlertsEnabled()) {
+      if (filtered.length > 0) {
         const newest = filtered[0];
         const newestTime = new Date(newest.createdAt).getTime();
         const lastPushSeen = getLastPushSeenAt();
         if (Number.isFinite(newestTime) && newestTime > lastPushSeen && newestTime > lastReadAt) {
           setLastPushSeenAt(newestTime);
-          void showLocalPushNotification({
-            title: `${newest.title} · ${newest.groupName}`,
-            body: `${newest.message} (${formatNotificationAmount(newest.amount, newest.currency)})`,
-            url: `/groups/${newest.groupId}`,
-            tag: newest.id,
-          });
+          setLiveToast(newest);
+          window.setTimeout(() => {
+            setLiveToast((curr) => (curr?.id === newest.id ? null : curr));
+          }, 5000);
+          if (isPushAlertsEnabled()) {
+            void showLocalPushNotification({
+              title: `${newest.title} · ${newest.groupName}`,
+              body: `${newest.message} (${formatNotificationAmount(newest.amount, newest.currency)})`,
+              url: `/groups/${newest.groupId}`,
+              tag: newest.id,
+            });
+          }
         } else if (lastPushSeen === 0 && Number.isFinite(newestTime)) {
           setLastPushSeenAt(newestTime);
         }
@@ -204,15 +219,21 @@ export default function AppLayout({
         );
       }
     } finally {
+      window.clearTimeout(timeoutId);
       if (!silent) setNotificationsLoading(false);
     }
   }, [lastReadAt]);
 
   useEffect(() => {
-    void fetchNotifications(false);
+    const isStale = Date.now() - lastNotificationsFetchAt > 10_000;
+    if (isStale || cachedNotifications.length === 0) {
+      void fetchNotifications(cachedNotifications.length > 0);
+    }
 
     const pollTimer = window.setInterval(() => {
-      void fetchNotifications(true);
+      if (!document.hidden) {
+        void fetchNotifications(true);
+      }
     }, 20_000);
 
     const handleRefresh = () => void fetchNotifications(true);
@@ -317,8 +338,36 @@ export default function AppLayout({
     location.pathname !== "/expenses" && !location.pathname.startsWith("/groups/");
 
   return (
-    <div className="min-h-screen bg-white pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-slate-900 lg:bg-slate-50/60 lg:pb-0 dark:bg-zinc-950 dark:text-zinc-100">
-      <div className="flex min-h-screen">
+    <div className="min-h-dvh w-full bg-white pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-slate-900 lg:bg-slate-50/60 lg:pb-0 dark:bg-zinc-950 dark:text-zinc-100">
+      {liveToast && (
+        <div className="animate-pop-in fixed top-3 right-3 left-3 z-50 mx-auto max-w-md rounded-2xl border border-purple-200 bg-white p-3 shadow-xl dark:border-purple-800 dark:bg-zinc-900">
+          <div className="flex items-start gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300">
+              <Bell className="h-4 w-4" />
+            </span>
+            <Link
+              to={`/groups/${liveToast.groupId}`}
+              onClick={() => setLiveToast(null)}
+              className="min-w-0 flex-1"
+            >
+              <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                {liveToast.title} · {liveToast.groupName}
+              </p>
+              <p className="truncate text-[11px] text-slate-600 dark:text-zinc-300">
+                {liveToast.message} ({formatNotificationAmount(liveToast.amount, liveToast.currency)})
+              </p>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setLiveToast(null)}
+              className="text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="flex min-h-dvh w-full">
         {/* DESKTOP SIDEBAR */}
         <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col justify-between border-r border-slate-200/80 bg-white p-4 lg:flex dark:border-zinc-800 dark:bg-zinc-950">
           <div>
@@ -474,12 +523,12 @@ export default function AppLayout({
                     <>
                       <div
                         onClick={() => setNotificationsOpen(false)}
-                        className="fixed inset-0 top-13 z-40 bg-black/20 sm:hidden"
+                        className="fixed inset-0 z-40 hidden bg-black/20 sm:block lg:hidden"
                       />
                       <section
                         role="dialog"
                         aria-label="Notifications"
-                        className="fixed top-14 right-2 left-2 z-50 flex max-h-[70dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:absolute sm:top-full sm:right-0 sm:left-auto sm:mt-1 sm:w-88 dark:border-zinc-800 dark:bg-zinc-900"
+                        className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-white sm:inset-auto sm:absolute sm:top-full sm:right-0 sm:mt-1 sm:h-auto sm:max-h-[70dvh] sm:w-88 sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-xl dark:bg-zinc-950 sm:dark:border-zinc-800 sm:dark:bg-zinc-900"
                       >
                         <header className="flex items-center justify-between border-b border-slate-100 px-3.5 py-2.5 dark:border-zinc-800">
                           <span className="text-sm font-bold text-slate-900 dark:text-white">

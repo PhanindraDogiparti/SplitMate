@@ -31,8 +31,30 @@ export function App() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-white text-sm font-medium text-slate-500 dark:bg-zinc-950 dark:text-zinc-400">
-          Loading SplitMate...
+        <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-gradient-to-br from-purple-700 via-purple-800 to-indigo-900 px-6 text-white">
+          <div className="relative flex h-20 w-20 items-center justify-center">
+            <span className="absolute inset-0 animate-ping rounded-3xl bg-white/20" />
+            <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-white/25 bg-white/15 shadow-xl backdrop-blur-md">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-8 w-8 text-white"
+              >
+                <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+                <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+              </svg>
+            </div>
+          </div>
+          <h1 className="mt-5 font-display text-2xl font-extrabold tracking-tight text-white">
+            Split<span className="text-purple-200">Mate</span>
+          </h1>
+          <p className="mt-1.5 animate-pulse text-xs font-medium text-purple-100/85">
+            Loading your groups &amp; balances...
+          </p>
         </div>
       }
     >
