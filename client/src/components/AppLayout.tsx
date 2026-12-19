@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
   ArrowLeftRight,
+  ArrowUp,
   Bell,
   Check,
   Download,
@@ -54,6 +55,7 @@ interface AppLayoutProps {
   title: string;
   subtitle?: string;
   headerActions?: React.ReactNode;
+  hideMobileHeader?: boolean;
   children: React.ReactNode;
 }
 
@@ -99,6 +101,7 @@ function formatNotificationTime(value: string): string {
 export default function AppLayout({
   title,
   headerActions,
+  hideMobileHeader = false,
   children,
 }: AppLayoutProps) {
   const navigate = useNavigate();
@@ -261,6 +264,13 @@ export default function AppLayout({
     if (saved) return saved === "dark";
     return window.matchMedia("(prefers-color-scheme: dark)").matches;
   });
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 280);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -399,13 +409,17 @@ export default function AppLayout({
         {/* MAIN CONTENT AREA */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* CLEAN MOBILE-APP TOP BAR */}
-          <header className="sticky top-0 z-30 border-b border-slate-100 bg-white dark:border-zinc-800/80 dark:bg-zinc-950">
+          <header
+            className={`sticky top-0 z-30 bg-gradient-to-br from-purple-700 via-purple-800 to-indigo-900 text-white shadow-sm lg:bg-none lg:bg-white/95 lg:text-slate-900 lg:shadow-none lg:backdrop-blur-md lg:border-b lg:border-slate-100 lg:dark:bg-zinc-950/95 lg:dark:border-zinc-800/80 lg:dark:text-white ${
+              hideMobileHeader ? "hidden lg:block" : ""
+            }`}
+          >
             <div className="mx-auto flex h-13 w-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-purple-700 text-white lg:hidden">
+                <span className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white backdrop-blur-xs lg:hidden">
                   <FolderKanban className="h-3.5 w-3.5" />
                 </span>
-                <h1 className="truncate font-display text-base font-bold text-slate-900 sm:text-lg dark:text-white">
+                <h1 className="truncate font-display text-base font-extrabold tracking-tight text-white sm:text-lg lg:font-bold lg:text-slate-900 lg:dark:text-white">
                   {title}
                 </h1>
                 {!isOnline && (
@@ -424,7 +438,7 @@ export default function AppLayout({
                     type="button"
                     onClick={() => void promptInstall()}
                     title="Install SplitMate"
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-purple-700 transition hover:bg-purple-50 lg:hidden dark:text-purple-400 dark:hover:bg-purple-950/40 cursor-pointer"
+                    className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:hidden cursor-pointer"
                   >
                     <Download className="h-4 w-4" />
                   </button>
@@ -434,12 +448,12 @@ export default function AppLayout({
                   type="button"
                   onClick={() => setDarkMode(!darkMode)}
                   aria-label="Toggle theme"
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
+                  className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-600 lg:hover:bg-slate-100 lg:dark:text-zinc-300 lg:dark:hover:bg-zinc-800 cursor-pointer"
                 >
                   {darkMode ? (
-                    <Sun className="h-4.5 w-4.5 text-amber-400" />
+                    <Sun className="h-4 w-4 text-amber-300 lg:h-4.5 lg:w-4.5 lg:text-amber-400" />
                   ) : (
-                    <Moon className="h-4.5 w-4.5" />
+                    <Moon className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
                   )}
                 </button>
 
@@ -448,11 +462,11 @@ export default function AppLayout({
                     type="button"
                     onClick={toggleNotifications}
                     aria-label="Notifications"
-                    className="relative flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
+                    className="relative flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-600 lg:hover:bg-slate-100 lg:dark:text-zinc-300 lg:dark:hover:bg-zinc-800 cursor-pointer"
                   >
-                    <Bell className="h-4.5 w-4.5" />
+                    <Bell className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
                     {unreadNotificationCount > 0 && (
-                      <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-purple-600 ring-2 ring-white dark:ring-zinc-950" />
+                      <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-purple-800 lg:bg-purple-600 lg:ring-white lg:dark:ring-zinc-950" />
                     )}
                   </button>
 
@@ -599,86 +613,139 @@ export default function AppLayout({
             </div>
           )}
 
-          <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-3 py-3 sm:px-6 sm:py-4">
+          <main
+            key={location.pathname}
+            className="animate-page-enter mx-auto w-full min-w-0 max-w-7xl flex-1 px-3 py-3 sm:px-6 sm:py-4"
+          >
             {children}
           </main>
         </div>
       </div>
 
+      {/* SCROLL TO TOP PILL (MOBILE) */}
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Scroll to top"
+          className="animate-pop-in fixed left-4 bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-30 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/80 bg-white/90 text-slate-700 shadow-lg backdrop-blur-md transition active:scale-90 lg:hidden dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-200 cursor-pointer"
+        >
+          <ArrowUp className="h-4 w-4" />
+        </button>
+      )}
+
       {/* FLOATING "Add expense" PILL BUTTON (MOBILE) */}
       {showFloatingAddExpense && (
         <Link
           to="/expenses"
-          className="fixed right-4 bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-30 inline-flex items-center gap-2 rounded-full bg-purple-700 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-purple-700/35 transition active:scale-95 lg:hidden"
+          className="animate-pop-in fixed right-4 bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-30 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-purple-700 to-indigo-700 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-purple-700/35 transition hover:brightness-110 active:scale-95 lg:hidden"
         >
           <Receipt className="h-4 w-4" />
           <span>Add expense</span>
         </Link>
       )}
 
-      {/* CLEAN 4-TAB MOBILE BOTTOM NAVIGATION (MATCHING REFERENCE) */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.85rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden dark:border-zinc-800 dark:bg-zinc-950">
+      {/* CLEAN 4-TAB MOBILE BOTTOM NAVIGATION (FROSTED + ANIMATED) */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-slate-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden dark:border-zinc-800/80 dark:bg-zinc-950/90">
         <NavLink
           to="/group"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold ${
+            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold transition active:scale-90 ${
               isActive
                 ? "text-purple-700 dark:text-purple-400"
                 : "text-slate-500 dark:text-zinc-400"
             }`
           }
         >
-          <Users className="h-5 w-5" />
-          <span>Groups</span>
+          {({ isActive }) => (
+            <>
+              <span
+                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                  isActive ? "bg-purple-100 dark:bg-purple-950/70" : ""
+                }`}
+              >
+                <Users className="h-4.5 w-4.5" />
+              </span>
+              <span>Groups</span>
+            </>
+          )}
         </NavLink>
 
         <NavLink
           to="/friends"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold ${
+            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold transition active:scale-90 ${
               isActive
                 ? "text-purple-700 dark:text-purple-400"
                 : "text-slate-500 dark:text-zinc-400"
             }`
           }
         >
-          <User className="h-5 w-5" />
-          <span>Friends</span>
+          {({ isActive }) => (
+            <>
+              <span
+                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                  isActive ? "bg-purple-100 dark:bg-purple-950/70" : ""
+                }`}
+              >
+                <User className="h-4.5 w-4.5" />
+              </span>
+              <span>Friends</span>
+            </>
+          )}
         </NavLink>
 
         <NavLink
           to="/transactions"
           className={({ isActive }) =>
-            `relative flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold ${
+            `relative flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold transition active:scale-90 ${
               isActive
                 ? "text-purple-700 dark:text-purple-400"
                 : "text-slate-500 dark:text-zinc-400"
             }`
           }
         >
-          <span className="relative">
-            <Activity className="h-5 w-5" />
-            {unreadNotificationCount > 0 && (
-              <span className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-purple-600" />
-            )}
-          </span>
-          <span>Activity</span>
+          {({ isActive }) => (
+            <>
+              <span
+                className={`relative flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                  isActive ? "bg-purple-100 dark:bg-purple-950/70" : ""
+                }`}
+              >
+                <Activity className="h-4.5 w-4.5" />
+                {unreadNotificationCount > 0 && (
+                  <span className="absolute top-1 right-2.5 h-2 w-2 rounded-full bg-purple-600" />
+                )}
+              </span>
+              <span>Activity</span>
+            </>
+          )}
         </NavLink>
 
         <NavLink
           to="/profile"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold ${
+            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold transition active:scale-90 ${
               isActive
                 ? "text-purple-700 dark:text-purple-400"
                 : "text-slate-500 dark:text-zinc-400"
             }`
           }
         >
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-purple-700 text-[10px] font-bold text-white">
-            {initials ? initials[0] : "A"}
-          </span>
-          <span>Account</span>
+          {({ isActive }) => (
+            <>
+              <span
+                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                  isActive ? "bg-purple-100 dark:bg-purple-950/70" : ""
+                }`}
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-purple-700 text-[10px] font-bold text-white">
+                  {initials ? initials[0] : "A"}
+                </span>
+              </span>
+              <span>Account</span>
+            </>
+          )}
         </NavLink>
       </nav>
     </div>

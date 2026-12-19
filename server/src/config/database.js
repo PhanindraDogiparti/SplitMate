@@ -1,24 +1,16 @@
 const { createClient } = require('@libsql/client');
 const config = require('./index');
 const schema = require('../../db/schema');
-const { createJsonClient } = require('../../db/jsonAdapter');
 
 let client = null;
 
-function isJsonDatabaseMode() {
-  const mode = (process.env.DB_MODE || '').trim().toLowerCase();
-  const url = (config.turso.url || '').trim();
-  return mode === 'json' || !url || url === 'json';
-}
-
 function getClient() {
   if (!client) {
-    if (isJsonDatabaseMode()) {
-      client = createJsonClient(process.env.JSON_DB_PATH);
-      return client;
+    const { url, authToken } = config.turso;
+    if (!url) {
+      throw new Error('TURSO_DATABASE_URL is required.');
     }
 
-    const { url, authToken } = config.turso;
     const isLocalFile = url.startsWith('file:');
     if (!isLocalFile && !authToken) {
       throw new Error('TURSO_AUTH_TOKEN is required for a remote Turso database.');
@@ -42,7 +34,7 @@ async function initializeDatabase(db = null) {
   const database = db || getClient();
 
   // Enable WAL mode for better concurrency with local SQLite
-  if (!database.isJsonMode && config.turso.url && config.turso.url.startsWith('file:')) {
+  if (config.turso.url && config.turso.url.startsWith('file:')) {
     await database.execute('PRAGMA journal_mode = WAL');
     await database.execute('PRAGMA busy_timeout = 5000');
   }
@@ -52,8 +44,9 @@ async function initializeDatabase(db = null) {
     await database.execute(statement);
   }
 
-  if (typeof database.loadInitialData === 'function') {
-    await database.loadInitialData();
+  const groupColumns = await database.execute('PRAGMA table_info(groups)');
+  if (!groupColumns.rows.some((column) => column.name === 'budget_minor')) {
+    await database.execute('ALTER TABLE groups ADD COLUMN budget_minor INTEGER');
   }
 
   const expenseColumns = await database.execute('PRAGMA table_info(expenses)');

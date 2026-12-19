@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Copy,
   Filter,
   HandCoins,
   Handshake,
@@ -24,6 +25,8 @@ import {
   SlidersHorizontal,
   Share2,
   Sparkles,
+  Sun,
+  Moon,
   Tag,
   Trash2,
   UserPlus,
@@ -482,6 +485,18 @@ export default function GroupDetailsPage() {
   const [draftSort, setDraftSort] = useState<ExpenseSortOption>("RECENT");
 
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const [darkMode, setDarkMode] = useState<boolean>(() =>
+    document.documentElement.classList.contains("dark") ||
+    localStorage.getItem("splitmate_theme") === "dark",
+  );
+
+  const toggleTheme = () => {
+    const next = !darkMode;
+    setDarkMode(next);
+    document.documentElement.classList.toggle("dark", next);
+    localStorage.setItem("splitmate_theme", next ? "dark" : "light");
+  };
   const [alertBanner, setAlertBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [celebrationToast, setCelebrationToast] = useState<SettlementToastData | null>(null);
   const [recentlySettledIds, setRecentlySettledIds] = useState<Record<string, boolean>>({});
@@ -1040,6 +1055,7 @@ export default function GroupDetailsPage() {
     <AppLayout
       title={group.name}
       subtitle={group.description}
+      hideMobileHeader
       headerActions={
         <div className="flex items-center gap-1.5 sm:gap-2">
           <Link
@@ -1050,6 +1066,19 @@ export default function GroupDetailsPage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">All Groups</span>
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard?.writeText(`${window.location.origin}/join/${group.id}`);
+              setCopiedLink(true);
+              setTimeout(() => setCopiedLink(false), 2000);
+            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 sm:px-3 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 cursor-pointer"
+            aria-label="Copy invite link"
+          >
+            {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Link2 className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">{copiedLink ? "Copied" : "Invite"}</span>
+          </button>
           <button
             type="button"
             onClick={handleGenerateShareToken}
@@ -1063,7 +1092,7 @@ export default function GroupDetailsPage() {
           <Link
             to={`/expenses?groupId=${group.id}`}
             aria-label="Add expense"
-            className="hidden h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700 sm:inline-flex"
+            className="hidden h-9 items-center gap-1.5 rounded-xl bg-purple-700 px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-purple-800 sm:inline-flex"
           >
             <Plus className="h-4 w-4" />
             <span>Add Expense</span>
@@ -1159,21 +1188,23 @@ export default function GroupDetailsPage() {
           </div>
         )}
 
-        {/* MODERN GRADIENT GROUP BANNER */}
-        <section className="relative -mx-3 -mt-3 overflow-hidden bg-gradient-to-br from-purple-700 via-purple-800 to-indigo-900 px-4 pt-3 pb-5 text-white shadow-md sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-6">
-          <div className="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full bg-white/10 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-12 -left-10 h-36 w-36 rounded-full bg-indigo-400/20 blur-2xl" />
+        {/* COMPACT MODERN GRADIENT GROUP BANNER */}
+        <section className="relative -mx-3 -mt-3 overflow-hidden rounded-b-3xl bg-gradient-to-br from-purple-700 via-purple-800 to-indigo-900 px-3.5 pt-2.5 pb-3.5 text-white shadow-md sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5">
+          <div className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-12 -left-10 h-32 w-32 rounded-full bg-indigo-400/20 blur-2xl" />
 
-          <div className="relative flex items-center justify-between gap-2">
+          {/* MOBILE INTEGRATED TOP BAR (COMPACT, HIDDEN ON DESKTOP) */}
+          <div className="relative mb-2.5 flex items-center justify-between gap-2 lg:hidden">
             <Link
               to="/group"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/15 px-3 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
+              aria-label="Back to groups"
+              className="inline-flex h-8 items-center gap-1 rounded-full bg-white/15 px-2.5 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Groups</span>
             </Link>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => {
@@ -1181,65 +1212,122 @@ export default function GroupDetailsPage() {
                   setCopiedLink(true);
                   setTimeout(() => setCopiedLink(false), 2000);
                 }}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/15 px-3 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25 cursor-pointer"
+                className="inline-flex h-8 items-center gap-1 rounded-full bg-white/15 px-2.5 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25 cursor-pointer"
               >
                 {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Link2 className="h-3.5 w-3.5" />}
                 <span>{copiedLink ? "Copied" : "Invite"}</span>
               </button>
+              <button
+                type="button"
+                onClick={handleGenerateShareToken}
+                disabled={generatingToken}
+                aria-label="Share group"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-xs transition hover:bg-white/25 cursor-pointer disabled:opacity-50"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Toggle dark mode"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-xs transition hover:bg-white/25 cursor-pointer"
+              >
+                {darkMode ? <Sun className="h-3.5 w-3.5 text-amber-300" /> : <Moon className="h-3.5 w-3.5" />}
+              </button>
             </div>
           </div>
 
-          <div className="relative mt-4 flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15 shadow-inner backdrop-blur-md sm:h-15 sm:w-15">
+          <div className="relative flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15 backdrop-blur-md sm:h-12 sm:w-12">
                 {group.type === "TRIP" ? (
-                  <Plane className="h-6.5 w-6.5 text-white" />
+                  <Plane className="h-5 w-5 text-white" />
                 ) : group.type === "ROOMMATE" ? (
-                  <Home className="h-6.5 w-6.5 text-white" />
+                  <Home className="h-5 w-5 text-white" />
                 ) : group.type === "FRIENDS" ? (
-                  <Users className="h-6.5 w-6.5 text-white" />
+                  <Users className="h-5 w-5 text-white" />
                 ) : (
-                  <ListChecks className="h-6.5 w-6.5 text-white" />
+                  <ListChecks className="h-5 w-5 text-white" />
                 )}
               </div>
               <div className="min-w-0">
-                <h2 className="truncate font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                <h2 className="truncate font-display text-lg font-extrabold tracking-tight text-white sm:text-2xl">
                   {group.name}
                 </h2>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white/95 backdrop-blur-xs">
+                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-purple-100/90">
+                  <span className="inline-flex items-center gap-1 font-semibold">
                     <Users className="h-3 w-3" />
                     {membersList.length} {membersList.length === 1 ? "person" : "people"}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-purple-100 backdrop-blur-xs">
+                  <span>·</span>
+                  <span className="font-semibold">
                     {group.type === "CUSTOM" && group.customTypeLabel ? group.customTypeLabel : group.type}
                   </span>
+                  {expensesList.length > 0 && (() => {
+                    const catTotals: Record<string, number> = {};
+                    expensesList.forEach((e) => {
+                      catTotals[e.category || "Other"] = (catTotals[e.category || "Other"] || 0) + e.totalAmount;
+                    });
+                    const top = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
+                    return top ? (
+                      <>
+                        <span>·</span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white">
+                          <Sparkles className="h-2.5 w-2.5 text-amber-300" />
+                          Top: {top[0]}
+                        </span>
+                      </>
+                    ) : null;
+                  })()}
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-white/15 bg-black/20 p-3 backdrop-blur-md sm:min-w-[260px]">
-              <div className="px-2">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-purple-200/80">
-                  Total Spend
-                </p>
-                <p className="mt-0.5 font-display text-base font-extrabold tabular-nums text-white sm:text-lg">
-                  {formatINR(totalGroupSpend, currencyCode)}
-                </p>
+            <div className="flex items-center justify-between gap-2 rounded-2xl border border-white/15 bg-black/20 px-3 py-2 backdrop-blur-md sm:min-w-[270px]">
+              <div className="flex items-center gap-4">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-purple-200/80">
+                    Total
+                  </p>
+                  <p className="font-display text-sm font-extrabold tabular-nums text-white sm:text-base">
+                    {formatINR(totalGroupSpend, currencyCode)}
+                  </p>
+                </div>
+                <div className="border-l border-white/15 pl-4">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-purple-200/80">
+                    Your Share
+                  </p>
+                  <p className="font-display text-sm font-extrabold tabular-nums text-white sm:text-base">
+                    {formatINR(myPersonalGroupSpend, currencyCode)}
+                  </p>
+                </div>
               </div>
-              <div className="border-l border-white/15 px-2 pl-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-purple-200/80">
-                  Your Share
-                </p>
-                <p className="mt-0.5 font-display text-base font-extrabold tabular-nums text-white sm:text-lg">
-                  {formatINR(myPersonalGroupSpend, currencyCode)}
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const status =
+                    Math.abs(myNetBalance) < 0.01
+                      ? "All settled up"
+                      : myNetBalance > 0
+                        ? `You will receive ${formatINR(myNetBalance, currencyCode)}`
+                        : `You need to give ${formatINR(Math.abs(myNetBalance), currencyCode)}`;
+                  navigator.clipboard?.writeText(
+                    `${group.name} | Total: ${formatINR(totalGroupSpend, currencyCode)} | Your share: ${formatINR(myPersonalGroupSpend, currencyCode)} | ${status}`,
+                  );
+                  setCopiedSummary(true);
+                  setTimeout(() => setCopiedSummary(false), 2000);
+                }}
+                title="Copy group summary"
+                className="flex h-8 shrink-0 items-center gap-1 rounded-xl bg-white/15 px-2.5 text-[11px] font-bold text-white transition hover:bg-white/25 cursor-pointer"
+              >
+                {copiedSummary ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{copiedSummary ? "Copied" : "Copy"}</span>
+              </button>
             </div>
           </div>
 
           {group.budget && group.budget > 0 && (
-            <div className="relative mt-4 rounded-2xl border border-white/15 bg-black/20 p-3 backdrop-blur-md">
+            <div className="relative mt-2.5 rounded-2xl border border-white/15 bg-black/20 px-3 py-2 backdrop-blur-md">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-purple-100">
                   <Wallet className="h-3.5 w-3.5 text-purple-200" />
@@ -1284,7 +1372,7 @@ export default function GroupDetailsPage() {
                 <Check className="h-3.5 w-3.5 stroke-[3]" />
               </span>
               <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
-                You are owed{" "}
+                You will receive{" "}
                 <span className="tabular-nums text-emerald-600 dark:text-emerald-400">
                   {formatINR(myNetBalance, currencyCode)}
                 </span>{" "}
@@ -1297,7 +1385,7 @@ export default function GroupDetailsPage() {
                 <Scale className="h-3.5 w-3.5" />
               </span>
               <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
-                You owe{" "}
+                You need to give{" "}
                 <span className="tabular-nums text-orange-600 dark:text-orange-400">
                   {formatINR(Math.abs(myNetBalance), currencyCode)}
                 </span>{" "}
@@ -1307,16 +1395,18 @@ export default function GroupDetailsPage() {
           )}
 
           {pendingTransfers.filter((t) => t.fromId === currentUserMemberId || t.toId === currentUserMemberId).length > 0 && (
-            <div className="ml-1 space-y-0.5 border-l-2 border-slate-200 pl-3 text-xs text-slate-600 dark:border-zinc-800 dark:text-zinc-300">
+            <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-1 text-xs text-slate-600 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
               {pendingTransfers
                 .filter((t) => t.fromId === currentUserMemberId || t.toId === currentUserMemberId)
                 .map((t, idx) => {
                   const isYouOwe = t.fromId === currentUserMemberId;
                   return (
-                    <p key={idx}>
-                      {isYouOwe ? `You owe ${t.toName} ` : `${t.fromName} owes you `}
+                    <div key={idx} className="flex items-center justify-between gap-2 py-2">
+                      <span className="truncate">
+                        {isYouOwe ? `You need to give ${t.toName}` : `You will receive from ${t.fromName}`}
+                      </span>
                       <span
-                        className={`font-semibold tabular-nums ${
+                        className={`shrink-0 font-bold tabular-nums ${
                           isYouOwe
                             ? "text-orange-600 dark:text-orange-400"
                             : "text-emerald-600 dark:text-emerald-400"
@@ -1324,7 +1414,7 @@ export default function GroupDetailsPage() {
                       >
                         {formatINR(t.amount, currencyCode)}
                       </span>
-                    </p>
+                    </div>
                   );
                 })}
             </div>
@@ -1517,8 +1607,8 @@ export default function GroupDetailsPage() {
 
       {/* FILTER & SORT MODAL */}
       {filterModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-xs sm:items-center sm:p-4">
-          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:rounded-3xl dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-xs sm:p-4">
+          <div className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-zinc-800">
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">

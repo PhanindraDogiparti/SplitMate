@@ -517,7 +517,7 @@ export default function FriendsPage() {
     <AppLayout
       title="Friends"
       headerActions={
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => {
@@ -525,17 +525,17 @@ export default function FriendsPage() {
               if (searchOpen) setSearchQuery("");
             }}
             aria-label="Search friends"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
+            className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-600 lg:hover:bg-slate-100 lg:dark:text-zinc-300 lg:dark:hover:bg-zinc-800 cursor-pointer"
           >
-            {searchOpen ? <X className="h-4.5 w-4.5" /> : <Search className="h-4.5 w-4.5" />}
+            {searchOpen ? <X className="h-4 w-4 lg:h-4.5 lg:w-4.5" /> : <Search className="h-4 w-4 lg:h-4.5 lg:w-4.5" />}
           </button>
           <button
             type="button"
             onClick={() => setAddFriendOpen((prev) => !prev)}
             aria-label="Add friend"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 transition hover:bg-purple-50 hover:text-purple-700 dark:text-zinc-200 dark:hover:bg-purple-950/50 dark:hover:text-purple-400 cursor-pointer"
+            className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-700 lg:hover:bg-purple-50 lg:hover:text-purple-700 lg:dark:text-zinc-200 lg:dark:hover:bg-purple-950/50 lg:dark:hover:text-purple-400 cursor-pointer"
           >
-            <UserPlus className="h-4.5 w-4.5" />
+            <UserPlus className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
           </button>
         </div>
       }

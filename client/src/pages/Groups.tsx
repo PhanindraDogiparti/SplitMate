@@ -435,7 +435,7 @@ export default function GroupsPage() {
     <AppLayout
       title="Groups"
       headerActions={
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => {
@@ -443,17 +443,17 @@ export default function GroupsPage() {
               if (searchOpen) setSearchQuery("");
             }}
             aria-label="Search groups"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
+            className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-600 lg:hover:bg-slate-100 lg:dark:text-zinc-300 lg:dark:hover:bg-zinc-800 cursor-pointer"
           >
-            {searchOpen ? <X className="h-4.5 w-4.5" /> : <Search className="h-4.5 w-4.5" />}
+            {searchOpen ? <X className="h-4 w-4 lg:h-4.5 lg:w-4.5" /> : <Search className="h-4 w-4 lg:h-4.5 lg:w-4.5" />}
           </button>
           <button
             type="button"
             onClick={openCreateModal}
             aria-label="Create group"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-700 transition hover:bg-purple-50 hover:text-purple-700 dark:text-zinc-200 dark:hover:bg-purple-950/50 dark:hover:text-purple-400 cursor-pointer"
+            className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-700 lg:hover:bg-purple-50 lg:hover:text-purple-700 lg:dark:text-zinc-200 lg:dark:hover:bg-purple-950/50 lg:dark:hover:text-purple-400 cursor-pointer"
           >
-            <UserPlus className="h-4.5 w-4.5" />
+            <UserPlus className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
           </button>
         </div>
       }
@@ -498,8 +498,8 @@ export default function GroupsPage() {
           </div>
         )}
 
-        {/* OVERALL BALANCE HEADLINE + FILTER ICON (MATCHING REFERENCE) */}
-        <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-100 bg-white p-3 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+        {/* OVERALL BALANCE HEADLINE + FILTER ICON */}
+        <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex min-w-0 items-center gap-2.5">
             <span
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
@@ -516,14 +516,14 @@ export default function GroupsPage() {
               <p className="truncate font-display text-sm font-bold text-slate-900 sm:text-base dark:text-zinc-100">
                 {summary.netBalance < -0.01 ? (
                   <>
-                    Overall, you owe{" "}
+                    Overall, you need to give{" "}
                     <span className="tabular-nums text-orange-600 dark:text-orange-400">
                       {formatCurrency(Math.abs(summary.netBalance))}
                     </span>
                   </>
                 ) : summary.netBalance > 0.01 ? (
                   <>
-                    Overall, you are owed{" "}
+                    Overall, you will receive{" "}
                     <span className="tabular-nums text-emerald-600 dark:text-emerald-400">
                       {formatCurrency(summary.netBalance)}
                     </span>
@@ -624,7 +624,7 @@ export default function GroupsPage() {
             </p>
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {filteredGroups.map((group, idx) => {
               const myMember = group.members.find((m) => m.isCurrentUser);
               const myBalance = myMember?.netBalance ?? 0;
@@ -635,13 +635,13 @@ export default function GroupsPage() {
               const allLines = [
                 ...myReceive.map((t) => ({
                   key: `r-${t.fromId}`,
-                  text: `${t.from} owes you `,
+                  text: `You will receive from ${t.from}`,
                   amount: formatCurrency(t.amount, group.currency),
                   positive: true,
                 })),
                 ...myGive.map((t) => ({
                   key: `g-${t.toId}`,
-                  text: `You owe ${t.to} `,
+                  text: `You need to give ${t.to}`,
                   amount: formatCurrency(t.amount, group.currency),
                   positive: false,
                 })),
@@ -663,11 +663,12 @@ export default function GroupsPage() {
                 <div
                   key={group.id}
                   onClick={() => navigate(`/groups/${group.id}`)}
-                  className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-white p-3 shadow-2xs transition hover:border-purple-200 hover:bg-slate-50/50 active:scale-[0.99] dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-900/80 cursor-pointer"
+                  className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs transition hover:border-purple-200 hover:bg-slate-50/40 active:scale-[0.995] dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-900/80 cursor-pointer"
                 >
+                  <div className="flex items-start gap-3">
                   {/* LEFT SOLID COLORED THUMBNAIL */}
                   <div
-                    className={`relative flex h-18 w-18 sm:h-16 sm:w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl ${tileColor} text-white`}
+                    className={`relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl ${tileColor} text-white`}
                   >
                     <div className="absolute -top-3 -right-3 h-9 w-9 rounded-full bg-white/10" />
                     <div className="absolute -bottom-4 -left-2 h-8 w-8 rotate-45 bg-black/15" />
@@ -677,10 +678,33 @@ export default function GroupsPage() {
                   {/* RIGHT GROUP DETAILS */}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
-                      <h2 className="truncate font-display text-lg sm:text-base font-bold text-slate-900 dark:text-white">
-                        {group.name}
-                      </h2>
-                      <div className="flex shrink-0 items-center gap-1.5">
+                      <div className="min-w-0">
+                        <h2 className="truncate font-display text-lg sm:text-base font-bold text-slate-900 dark:text-white">
+                          {group.name}
+                        </h2>
+                        <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                          {group.type === "CUSTOM" && group.customTypeLabel
+                            ? group.customTypeLabel
+                            : TYPE_LABELS[group.type]}{" "}
+                          · {group.members.length} {group.members.length === 1 ? "member" : "members"} · Total{" "}
+                          <span className="font-semibold tabular-nums text-slate-700 dark:text-zinc-300">
+                            {formatCurrency(group.totalSpend, group.currency)}
+                          </span>
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/expenses?groupId=${group.id}`);
+                          }}
+                          title={`Add expense to ${group.name}`}
+                          aria-label={`Add expense to ${group.name}`}
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-50 text-purple-700 hover:bg-purple-100 dark:bg-purple-950/60 dark:text-purple-300 cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
                         <button
                           type="button"
                           onClick={(e) => {
@@ -728,11 +752,11 @@ export default function GroupsPage() {
                       )}
                       <span>
                         {myBalance > 0.01
-                          ? `you are owed ${formatCurrency(myBalance, group.currency)}`
+                          ? `You will receive ${formatCurrency(myBalance, group.currency)}`
                           : myBalance < -0.01
-                            ? `you owe ${formatCurrency(Math.abs(myBalance), group.currency)}`
+                            ? `You need to give ${formatCurrency(Math.abs(myBalance), group.currency)}`
                             : group.totalSpend === 0
-                              ? "no expenses"
+                              ? "No expenses"
                               : "Settled up"}
                       </span>
                     </div>
@@ -753,32 +777,38 @@ export default function GroupsPage() {
                         </span>
                       </div>
                     )}
-
-                    {/* PER-MEMBER BREAKDOWN LINES */}
-                    {visibleLines.length > 0 && (
-                      <div className="mt-1 space-y-0.5 text-xs text-slate-500 dark:text-zinc-400">
-                        {visibleLines.map((line) => (
-                          <p key={line.key} className="truncate">
-                            {line.text}
-                            <span
-                              className={`font-semibold tabular-nums ${
-                                line.positive
-                                  ? "text-emerald-600 dark:text-emerald-400"
-                                  : "text-orange-600 dark:text-orange-400"
-                              }`}
-                            >
-                              {line.amount}
-                            </span>
-                          </p>
-                        ))}
-                        {extraCount > 0 && (
-                          <p className="text-xs text-slate-400 dark:text-zinc-500">
-                            Plus {extraCount} other {extraCount === 1 ? "balance" : "balances"}
-                          </p>
-                        )}
-                      </div>
-                    )}
                   </div>
+                  </div>
+
+                  {/* PER-MEMBER SINGLE-LINE BREAKDOWN WITH DIVIDING LINES */}
+                  {visibleLines.length > 0 && (
+                    <div className="mt-2.5 divide-y divide-slate-100 border-t border-slate-100 pt-1 text-xs dark:divide-zinc-800 dark:border-zinc-800">
+                      {visibleLines.map((line) => (
+                        <div
+                          key={line.key}
+                          className="flex items-center justify-between gap-2 py-1.5"
+                        >
+                          <span className="truncate text-slate-600 dark:text-zinc-300">
+                            {line.text}
+                          </span>
+                          <span
+                            className={`shrink-0 font-bold tabular-nums ${
+                              line.positive
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-orange-600 dark:text-orange-400"
+                            }`}
+                          >
+                            {line.amount}
+                          </span>
+                        </div>
+                      ))}
+                      {extraCount > 0 && (
+                        <p className="pt-1.5 text-[11px] text-slate-400 dark:text-zinc-500">
+                          Plus {extraCount} other {extraCount === 1 ? "balance" : "balances"}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -827,8 +857,8 @@ export default function GroupsPage() {
 
       {/* FILTER & SORT MODAL */}
       {filterModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-xs sm:items-center sm:p-4">
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:rounded-3xl dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-xs sm:p-4">
+          <div className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-zinc-800">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">

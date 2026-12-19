@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Car,
@@ -164,7 +164,7 @@ export default function GroupBillsSection({
   deletingExpenseId,
   onToggleExpenseSettled,
 }: GroupBillsSectionProps) {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [entryTypeFilter, setEntryTypeFilter] = useState<"ALL" | "BILLS" | "SETTLEMENTS">("ALL");
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -445,10 +445,7 @@ export default function GroupBillsSection({
               const hasLent = netDiff > 0.009;
               const owes = netDiff < -0.009;
               const notInvolved = amountPaidByMe === 0 && exp.yourShare === 0;
-              const isExpanded = expandedId === exp.id;
-              const reopenInfo = getReopenStatus(exp, nowMs, reopenWindowMs);
               const isFlashing = Boolean(recentlySettledIds[exp.id]);
-              const activeSplits = exp.splits.filter((s) => Number(s.amount) > 0.001);
 
               const parsedExpDate = new Date(exp.date || exp.createdAt || "");
               const expMonth = Number.isNaN(parsedExpDate.getTime())
@@ -458,23 +455,25 @@ export default function GroupBillsSection({
                 ? ""
                 : String(parsedExpDate.getDate()).padStart(2, "0");
 
-              const settleActionLabel = hasLent
-                ? "Mark as Received"
-                : owes
-                  ? "Mark as Paid"
-                  : "Mark Settled";
-
               return (
                 <div
                   key={`bill-${exp.id}`}
                   className={`py-2 ${isFlashing ? "animate-settled-flash" : ""}`}
                 >
-                  {/* CLEAN DATE-COLUMN ROW (MATCHING SCREENSHOT 2) */}
+                  {/* CLEAN DATE-COLUMN ROW -> REDIRECTS TO EXPENSE DETAIL PAGE */}
                   <button
                     type="button"
-                    onClick={() => setExpandedId(isExpanded ? null : exp.id)}
-                    aria-expanded={isExpanded}
-                    className="flex w-full items-center gap-3 py-1.5 text-left cursor-pointer"
+                    onClick={() =>
+                      navigate(`/expenses/${exp.id}?groupId=${encodeURIComponent(groupId)}`, {
+                        state: {
+                          expense: exp,
+                          groupId,
+                          currencyCode,
+                          currentUserMemberId,
+                        },
+                      })
+                    }
+                    className="flex w-full items-center gap-3 py-1.5 text-left transition hover:bg-slate-50/70 dark:hover:bg-zinc-900/40 cursor-pointer"
                   >
                     <div className="w-8 shrink-0 text-center leading-tight">
                       <p className="text-[10px] font-medium uppercase text-slate-400">{expMonth}</p>
@@ -535,120 +534,6 @@ export default function GroupBillsSection({
                       </div>
                     )}
                   </button>
-
-                  {/* Expanded Details Drawer */}
-                  {isExpanded && (
-                    <div className="space-y-3 border-t border-slate-200 bg-slate-50 p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-950">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 dark:text-zinc-300">
-                        <span>
-                          Split: <strong className="text-slate-900 dark:text-white">{exp.splitType}</strong> • Via{" "}
-                          <strong className="text-slate-900 dark:text-white">{exp.paymentMethod}</strong>
-                        </span>
-                        {exp.payers.length > 1 && (
-                          <span>
-                            Payers:{" "}
-                            {exp.payers
-                              .map(
-                                (p) =>
-                                  `${p.memberId === currentUserMemberId ? "You" : p.memberName} (${formatINR(p.amount, currencyCode)})`
-                              )
-                              .join(", ")}
-                          </span>
-                        )}
-                      </div>
-
-                      {exp.notes && (
-                        <p className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs italic text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
-                          &ldquo;{exp.notes}&rdquo;
-                        </p>
-                      )}
-
-                      {activeSplits.length > 0 && (
-                        <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
-                          <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                            Share Breakdown ({activeSplits.length})
-                          </p>
-                          <div className="divide-y divide-slate-100 dark:divide-zinc-800">
-                            {activeSplits.map((split) => {
-                              const isMe = split.memberId === currentUserMemberId;
-                              return (
-                                <div
-                                  key={split.memberId}
-                                  className="flex items-center justify-between py-1.5 text-xs sm:text-sm"
-                                >
-                                  <span
-                                    className={
-                                      isMe
-                                        ? "font-bold text-indigo-600 dark:text-indigo-400"
-                                        : "font-medium text-slate-800 dark:text-zinc-200"
-                                    }
-                                  >
-                                    {isMe ? `${split.memberName} (You)` : split.memberName}
-                                  </span>
-                                  <span className="font-bold tabular-nums text-slate-900 dark:text-white">
-                                    {formatINR(split.amount, currencyCode)}
-                                  </span>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* High-Contrast Action Buttons */}
-                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-                        {onDeleteExpense && (
-                          <button
-                            type="button"
-                            disabled={deletingExpenseId === exp.id}
-                            onClick={() => onDeleteExpense(exp)}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            <span>{deletingExpenseId === exp.id ? "Deleting..." : "Delete"}</span>
-                          </button>
-                        )}
-                        {!exp.isSettled ? (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => onEditExpense(exp)}
-                              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 cursor-pointer"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onToggleExpenseSettled(exp)}
-                              className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white shadow-xs transition cursor-pointer ${
-                                hasLent
-                                  ? "bg-indigo-600 hover:bg-indigo-700"
-                                  : "bg-indigo-600 hover:bg-indigo-700"
-                              }`}
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              {settleActionLabel}
-                            </button>
-                          </>
-                        ) : reopenInfo.canReopen ? (
-                          <button
-                            type="button"
-                            onClick={() => onToggleExpenseSettled(exp)}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-100 px-3.5 text-xs font-bold text-amber-900 hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200 dark:hover:bg-amber-900 cursor-pointer"
-                          >
-                            <Clock className="h-3.5 w-3.5" />
-                            Reopen ({reopenInfo.timeLeft} left)
-                          </button>
-                        ) : (
-                          <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-3 text-xs font-semibold text-slate-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                            <Lock className="h-3.5 w-3.5" />
-                            Locked after 24h
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )}
                 </div>
               );
             })}
