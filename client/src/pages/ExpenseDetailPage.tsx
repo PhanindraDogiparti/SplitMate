@@ -180,6 +180,7 @@ export default function ExpenseDetailPage() {
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.message || "Failed to update expense status.");
       setExpense((prev) => (prev ? { ...prev, isSettled: nextSettled } : prev));
+      window.dispatchEvent(new Event("splitmate:notifications-refresh"));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update expense.");
     } finally {
@@ -201,6 +202,7 @@ export default function ExpenseDetailPage() {
       );
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.message || "Failed to delete expense.");
+      window.dispatchEvent(new Event("splitmate:notifications-refresh"));
       goBack();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete expense.");

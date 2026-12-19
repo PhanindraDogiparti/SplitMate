@@ -163,22 +163,6 @@ async function getNotifications(userEmail) {
           SELECT 1 FROM group_members mine
           WHERE mine.group_id = e.group_id
             AND lower(mine.email) = lower(?)
-            AND (
-              EXISTS (
-                SELECT 1 FROM expense_splits s
-                WHERE s.expense_id = e.id AND s.member_id = mine.id
-              )
-              OR EXISTS (
-                SELECT 1 FROM expense_payers p
-                WHERE p.expense_id = e.id AND p.member_id = mine.id
-              )
-              OR (
-                NOT EXISTS (
-                  SELECT 1 FROM expense_payers p WHERE p.expense_id = e.id
-                )
-                AND e.paid_by_member_id = mine.id
-              )
-            )
         )
         ORDER BY e.updated_at DESC
         LIMIT 25`,
@@ -196,7 +180,6 @@ async function getNotifications(userEmail) {
           SELECT 1 FROM group_members mine
           WHERE mine.group_id = s.group_id
             AND lower(mine.email) = lower(?)
-            AND (mine.id = s.from_member_id OR mine.id = s.to_member_id)
         )
         ORDER BY s.settled_at DESC
         LIMIT 25`,

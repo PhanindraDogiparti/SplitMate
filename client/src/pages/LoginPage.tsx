@@ -95,9 +95,44 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen text-slate-900 transition-colors duration-200 dark:text-zinc-100">
-      {/* Top Minimal Header */}
-      <header className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <div className="min-h-dvh w-full bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-zinc-950 dark:text-zinc-100">
+      {/* Mobile Purple Hero Header */}
+      <div className="bg-gradient-to-br from-purple-700 via-purple-800 to-indigo-900 px-4 pt-3 pb-10 text-white lg:hidden">
+        <div className="flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 backdrop-blur-xs">
+              <Wallet className="h-5 w-5 text-white" />
+            </div>
+            <span className="font-display text-xl font-extrabold tracking-tight text-white">
+              Split<span className="text-purple-200">Mate</span>
+            </span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setDarkMode(!darkMode)}
+            aria-label="Toggle color theme"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-xs transition hover:bg-white/25 cursor-pointer"
+          >
+            {darkMode ? (
+              <Sun className="h-4 w-4 text-amber-300" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
+        </div>
+        <div className="mt-5">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-white">
+            Welcome back
+          </h1>
+          <p className="mt-1 text-xs text-purple-100/85">
+            Sign in to split bills &amp; track your group balances.
+          </p>
+        </div>
+      </div>
+
+      {/* Desktop Top Minimal Header */}
+      <header className="mx-auto hidden h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:flex lg:px-8">
         <Link
           to="/"
           className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-indigo-400"
@@ -121,8 +156,8 @@ export default function LoginPage() {
       </header>
 
       {/* Main Responsive Container */}
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
-        <div className="glass-surface grid w-full grid-cols-1 overflow-hidden rounded-3xl border lg:grid-cols-12">
+      <main className="animate-page-enter mx-auto -mt-6 flex max-w-6xl items-start justify-center px-4 pb-10 sm:px-6 lg:mt-0 lg:min-h-[calc(100vh-4rem)] lg:items-center lg:py-8 lg:px-8">
+        <div className="glass-surface grid w-full grid-cols-1 overflow-hidden rounded-3xl border shadow-lg lg:grid-cols-12 lg:shadow-none">
           {/* Left Panel: Branding & Trust Showcase */}
           <div className="hidden flex-col justify-between bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-700 p-10 text-white lg:col-span-5 lg:flex">
             <div>
