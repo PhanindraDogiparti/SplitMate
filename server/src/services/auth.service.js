@@ -7,6 +7,7 @@ const config = require('../config');
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
+let userProfileColumnsEnsured = false;
 
 async function ensureOtpTable(db) {
   await db.execute(`CREATE TABLE IF NOT EXISTS otp_codes (
@@ -21,6 +22,7 @@ async function ensureOtpTable(db) {
 }
 
 async function ensureUserProfileColumns(db) {
+  if (userProfileColumnsEnsured) return;
   const userColumns = await db.execute('PRAGMA table_info(users)');
   const existingCols = new Set(userColumns.rows.map((column) => column.name));
   const migrations = [
@@ -38,6 +40,7 @@ async function ensureUserProfileColumns(db) {
       await db.execute(`ALTER TABLE users ADD COLUMN ${colName} ${colDef}`);
     }
   }
+  userProfileColumnsEnsured = true;
 }
 
 function formatUserProfile(row) {
@@ -144,11 +147,11 @@ async function loginUser({ email, password }) {
   }
 
   const loginTime = timestamp();
-  await db.execute({
+  user.last_login = loginTime;
+  void db.execute({
     sql: 'UPDATE users SET last_login = ? WHERE id = ?',
     args: [loginTime, user.id],
-  });
-  user.last_login = loginTime;
+  }).catch(() => {});
 
   const token = generateToken({ id: user.id, email: user.email, name: user.name });
 

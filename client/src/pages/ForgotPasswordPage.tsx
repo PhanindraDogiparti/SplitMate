@@ -252,11 +252,52 @@ export default function ForgotPasswordPage() {
   ] as const;
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-zinc-950 dark:text-zinc-100">
-      {/* =====================================================================
-          1. RESPONSIVE STICKY NAVBAR (BACK + BRAND + THEME + SIGN UP)
-      ===================================================================== */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-950/85">
+    <div className="flex min-h-dvh w-full flex-col bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-zinc-950 dark:text-zinc-100">
+      {/* Mobile Purple Hero Header */}
+      <div className="bg-gradient-to-br from-purple-700 via-purple-800 to-indigo-900 px-4 pt-3 pb-10 text-white md:hidden">
+        <div className="flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 backdrop-blur-xs">
+              <Wallet className="h-5 w-5 text-white" />
+            </div>
+            <span className="font-display text-xl font-extrabold tracking-tight text-white">
+              Split<span className="text-purple-200">Mate</span>
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setDarkMode(!darkMode)}
+              aria-label="Toggle theme"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-xs transition hover:bg-white/25 cursor-pointer"
+            >
+              {darkMode ? (
+                <Sun className="h-4 w-4 text-amber-300" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+            <Link
+              to="/login"
+              className="inline-flex h-9 items-center gap-1 rounded-full bg-white/15 px-3 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
+            >
+              Log in
+            </Link>
+          </div>
+        </div>
+        <div className="mt-5">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-white">
+            Reset password
+          </h1>
+          <p className="mt-1 text-xs text-purple-100/85">
+            Verify your email with a 6-digit OTP to set a new password.
+          </p>
+        </div>
+      </div>
+
+      {/* Desktop Navbar */}
+      <header className="sticky top-0 z-40 hidden border-b border-slate-200/80 bg-white/85 backdrop-blur-md md:block dark:border-zinc-800/80 dark:bg-zinc-950/85">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
 
