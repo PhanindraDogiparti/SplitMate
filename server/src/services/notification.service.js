@@ -151,7 +151,9 @@ If you didn't request this invitation, please ignore this email.
 
 async function getNotifications(userEmail) {
   const db = getClient();
-  const [expensesResult, settlementsResult] = await Promise.all([
+  const normalizedEmail = String(userEmail || '').trim().toLowerCase();
+
+  const [expensesResult, settlementsResult, activityResult] = await Promise.all([
     db.execute({
       sql: `SELECT e.id, e.group_id, g.name AS group_name, g.currency, e.title,
           e.amount_minor, e.created_at, e.updated_at
@@ -200,9 +202,38 @@ async function getNotifications(userEmail) {
         LIMIT 25`,
       args: [userEmail],
     }),
+    db.execute({
+      sql: `SELECT id, type, title, message, group_id, group_name, currency, amount_minor, target_emails, created_at
+        FROM activity_notifications
+        ORDER BY created_at DESC
+        LIMIT 25`,
+      args: [],
+    }).catch(() => ({ rows: [] })),
   ]);
 
+  const deletedNotifications = activityResult.rows
+    .filter((row) => {
+      try {
+        const emails = JSON.parse(row.target_emails || '[]');
+        return Array.isArray(emails) && emails.includes(normalizedEmail);
+      } catch {
+        return false;
+      }
+    })
+    .map((row) => ({
+      id: row.id,
+      type: row.type,
+      title: row.title,
+      message: row.message,
+      groupId: row.group_id,
+      groupName: row.group_name,
+      currency: row.currency,
+      amount: toAmount(row.amount_minor),
+      createdAt: row.created_at,
+    }));
+
   const notifications = [
+    ...deletedNotifications,
     ...expensesResult.rows.map((row) => {
       const updatedAt = row.updated_at || row.created_at;
       const edited = updatedAt !== row.created_at;

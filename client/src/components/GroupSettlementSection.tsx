@@ -302,7 +302,7 @@ export default function GroupSettlementSection({
 
           <button
             type="submit"
-            className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
+            className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
           >
             <CheckCircle2 className="h-4 w-4" />
             Record Payment
@@ -311,12 +311,12 @@ export default function GroupSettlementSection({
       )}
 
       {pendingTransfers.length === 0 ? (
-        <div className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 text-center dark:border-emerald-800/60 dark:bg-emerald-950/35">
+        <div className="mt-3 rounded-2xl border border-indigo-200 bg-indigo-50/80 p-5 text-center dark:border-indigo-800/60 dark:bg-indigo-950/35">
           <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-600 dark:text-emerald-400" />
-          <p className="mt-2 text-sm font-bold text-emerald-900 dark:text-emerald-200">
+          <p className="mt-2 text-sm font-bold text-indigo-900 dark:text-indigo-200">
             You are settled up!
           </p>
-          <p className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-300">
+          <p className="mt-0.5 text-xs text-indigo-700 dark:text-indigo-300">
             No pending payments involving you.
           </p>
         </div>
@@ -348,7 +348,7 @@ export default function GroupSettlementSection({
                     className={`font-display text-sm font-black tabular-nums sm:text-base ${
                       tr.fromId === currentUserMemberId
                         ? "text-rose-600 dark:text-rose-400"
-                        : "text-emerald-600 dark:text-emerald-400"
+                        : "text-indigo-600 dark:text-indigo-400"
                     }`}
                   >
                     {formatINR(tr.amount, currencyCode)}
@@ -390,7 +390,7 @@ export default function GroupSettlementSection({
                       className={`col-span-7 flex h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold text-white transition active:scale-[0.99] cursor-pointer ${
                         iAmCreditor
                           ? "bg-indigo-600 hover:bg-indigo-700"
-                          : "bg-emerald-600 hover:bg-emerald-700"
+                          : "bg-indigo-600 hover:bg-indigo-700"
                       }`}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
@@ -473,7 +473,7 @@ export default function GroupSettlementSection({
                     <button
                       type="button"
                       onClick={() => void handleConfirmCustomTransfer(tr)}
-                      className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                      className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
                     >
                       <Check className="h-3.5 w-3.5" />
                       Confirm{" "}

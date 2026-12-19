@@ -2,33 +2,43 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./pages/ProtectedRoute";
 
-const HomePage = lazy(() => import("./pages/HomePage"));
+// Eagerly load primary mobile-app tabs for instant 0ms navigation
+import Groups from "./pages/Groups";
+import GroupDetailsPage from "./pages/GroupDetailPage";
+import Expenses from "./pages/Expenses";
+import FriendsPage from "./pages/FriendPage";
+import TransactionPage from "./pages/TransactionPage";
+import ProfilePage from "./pages/ProfilePage";
+
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
-const Expenses = lazy(() => import("./pages/Expenses"));
 const ExpenseDetailPage = lazy(() => import("./pages/ExpenseDetailPage"));
-const Groups = lazy(() => import("./pages/Groups"));
-const GroupDetailsPage = lazy(() => import("./pages/GroupDetailPage"));
 const GroupAnalyticsPage = lazy(() => import("./pages/GroupAnalyticsPage"));
-const FriendsPage = lazy(() => import("./pages/FriendPage"));
-const ProfilePage = lazy(() => import("./pages/ProfilePage"));
-const TransactionPage = lazy(() => import("./pages/TransactionPage"));
 const JoinPage = lazy(() => import("./pages/JoinPage"));
 const LogoutConfirmationPage = lazy(() => import("./pages/LogoutConfirmationPage"));
+
+function RootEntry() {
+  const isAuthenticated =
+    typeof window !== "undefined" &&
+    (Boolean(localStorage.getItem("splitmate_token")) ||
+      localStorage.getItem("splitmate_authenticated") === "true");
+
+  return <Navigate to={isAuthenticated ? "/group" : "/login"} replace />;
+}
 
 export function App() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-slate-500 dark:bg-zinc-950 dark:text-zinc-400">
+        <div className="flex min-h-screen items-center justify-center bg-white text-sm font-medium text-slate-500 dark:bg-zinc-950 dark:text-zinc-400">
           Loading SplitMate...
         </div>
       }
     >
       <Routes>
         {/* Public Routes */}
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<RootEntry />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />

@@ -165,6 +165,14 @@ async function sendOTPEmail({ to, otp, purpose = 'login', name }) {
     return { success: false, error: 'Recipient email ("to") is missing.' };
   }
 
+  // Temporary console OTP output for local testing
+  console.log(`\n[OTP CONSOLE] To: ${to} | Purpose: ${purpose} | OTP: ${otp}\n`);
+
+  const hasSmtpAuth = Boolean(config.email?.auth?.user && config.email?.auth?.pass);
+  if (!hasSmtpAuth) {
+    return { success: true, messageId: 'console-otp' };
+  }
+
   const mailClient = getTransporter();
   const purposes = {
     login: { subject: 'Your SplitMate Login OTP', action: 'sign in' },

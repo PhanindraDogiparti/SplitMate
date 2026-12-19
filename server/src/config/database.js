@@ -7,9 +7,8 @@ let client = null;
 function getClient() {
   if (!client) {
     const { url, authToken } = config.turso;
-
     if (!url) {
-      throw new Error('TURSO_DATABASE_URL is required. See server/.env.example.');
+      throw new Error('TURSO_DATABASE_URL is required.');
     }
 
     const isLocalFile = url.startsWith('file:');
@@ -35,7 +34,7 @@ async function initializeDatabase(db = null) {
   const database = db || getClient();
 
   // Enable WAL mode for better concurrency with local SQLite
-  if (config.turso.url.startsWith('file:')) {
+  if (config.turso.url && config.turso.url.startsWith('file:')) {
     await database.execute('PRAGMA journal_mode = WAL');
     await database.execute('PRAGMA busy_timeout = 5000');
   }
@@ -43,6 +42,11 @@ async function initializeDatabase(db = null) {
   await database.execute('PRAGMA foreign_keys = ON');
   for (const statement of schema) {
     await database.execute(statement);
+  }
+
+  const groupColumns = await database.execute('PRAGMA table_info(groups)');
+  if (!groupColumns.rows.some((column) => column.name === 'budget_minor')) {
+    await database.execute('ALTER TABLE groups ADD COLUMN budget_minor INTEGER');
   }
 
   const expenseColumns = await database.execute('PRAGMA table_info(expenses)');

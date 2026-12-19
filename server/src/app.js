@@ -30,10 +30,19 @@ const developmentOrigins = config.nodeEnv === 'production'
 
 const allowedOrigins = [...new Set([...configuredOrigins, ...developmentOrigins])];
 
+const isLocalLanOrigin = (origin) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/i.test(
+    origin,
+  );
+
 const corsOptions = {
   origin(origin, callback) {
     if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(normalizeOrigin(origin))) {
+    const normalized = normalizeOrigin(origin);
+    if (
+      allowedOrigins.includes(normalized) ||
+      (config.nodeEnv !== 'production' && isLocalLanOrigin(normalized))
+    ) {
       return callback(null, true);
     }
     return callback(null, false);

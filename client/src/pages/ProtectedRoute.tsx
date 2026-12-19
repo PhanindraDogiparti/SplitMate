@@ -84,11 +84,11 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
           {/* Top Brand & Lock Badge */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm shadow-indigo-600/25">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-600/25">
                 <Wallet className="h-4 w-4" />
               </div>
               <span className="font-display text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
-                Split<span className="text-indigo-600 dark:text-indigo-400">Mate</span>
+                Split<span className="text-emerald-600 dark:text-emerald-400">Mate</span>
               </span>
             </div>
 
@@ -100,7 +100,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
 
           {/* Center Icon & Message */}
           <div className="mt-6 text-center">
-            <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
+            <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400">
               <ShieldAlert className="h-6 w-6" />
             </div>
 
@@ -125,7 +125,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
             <button
               type="button"
               onClick={() => navigate("/login", { state: { from: location }, replace: true })}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-md shadow-indigo-600/25 transition hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 cursor-pointer"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-md shadow-emerald-600/25 transition hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 cursor-pointer"
             >
               <LogIn className="h-4 w-4" />
               <span>Log In to Continue</span>
@@ -144,7 +144,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
               <button
                 type="button"
                 onClick={() => navigate("/register", { state: { from: location } })}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100/80 dark:border-indigo-800/60 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-950 cursor-pointer"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100/80 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950 cursor-pointer"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>Sign Up Free</span>

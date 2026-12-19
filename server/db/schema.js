@@ -6,6 +6,7 @@ module.exports = [
     group_type TEXT NOT NULL DEFAULT 'OTHER',
     custom_type_label TEXT,
     currency TEXT NOT NULL DEFAULT 'INR',
+    budget_minor INTEGER,
     simplify_debts INTEGER NOT NULL DEFAULT 1 CHECK (simplify_debts IN (0, 1)),
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -122,4 +123,17 @@ module.exports = [
   )`,
   'CREATE INDEX IF NOT EXISTS idx_group_share_tokens_group_id ON group_share_tokens(group_id)',
   'CREATE INDEX IF NOT EXISTS idx_group_share_tokens_token ON group_share_tokens(token)',
+  `CREATE TABLE IF NOT EXISTS activity_notifications (
+    id TEXT PRIMARY KEY,
+    type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    group_id TEXT NOT NULL,
+    group_name TEXT NOT NULL,
+    currency TEXT NOT NULL DEFAULT 'INR',
+    amount_minor INTEGER NOT NULL DEFAULT 0,
+    target_emails TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_activity_notifications_created_at ON activity_notifications(created_at DESC)',
 ];

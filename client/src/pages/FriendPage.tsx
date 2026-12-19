@@ -502,65 +502,45 @@ export default function FriendsPage() {
     }
   }
 
-  const summaryCards = [
-    {
-      label: "To Receive",
-      value: formatINR(summary.toReceive),
-      sub: "Friends owe you",
-      icon: ArrowDownLeft,
-      cardStyle: "border-emerald-200/80 bg-emerald-50/20 dark:border-emerald-800/60 dark:bg-emerald-950/10",
-      iconStyle: "bg-emerald-100/80 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400",
-      valStyle: "text-emerald-600 dark:text-emerald-400",
-      labelStyle: "text-emerald-600 dark:text-emerald-400",
-    },
-    {
-      label: "To Give",
-      value: formatINR(summary.toGive),
-      sub: "You owe friends",
-      icon: ArrowUpRight,
-      cardStyle: "border-rose-200/80 bg-rose-50/20 dark:border-rose-800/60 dark:bg-rose-950/10",
-      iconStyle: "bg-rose-100/80 text-rose-600 dark:bg-rose-950 dark:text-rose-400",
-      valStyle: "text-rose-600 dark:text-rose-400",
-      labelStyle: "text-rose-600 dark:text-rose-400",
-    },
-    {
-      label: "Net Position",
-      value:
-        summary.netBalance > 0
-          ? `+${formatINR(summary.netBalance)}`
-          : summary.netBalance < 0
-            ? `-${formatINR(Math.abs(summary.netBalance))}`
-            : "Settled (₹0.00)",
-      sub: `Across ${friends.length} ${friends.length === 1 ? "friend" : "friends"}`,
-      icon: Scale,
-      cardStyle: "col-span-2 lg:col-span-1 border-indigo-200/80 bg-indigo-50/20 dark:border-indigo-800/60 dark:bg-indigo-950/10",
-      iconStyle: "bg-indigo-100/80 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400",
-      valStyle:
-        summary.netBalance > 0
-          ? "text-emerald-600 dark:text-emerald-400"
-          : summary.netBalance < 0
-            ? "text-rose-600 dark:text-rose-400"
-            : "text-slate-900 dark:text-white",
-      labelStyle: "text-indigo-600 dark:text-indigo-400",
-    },
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [addFriendOpen, setAddFriendOpen] = useState(false);
+
+  const AVATAR_COLORS = [
+    "bg-rose-700",
+    "bg-purple-700",
+    "bg-slate-800",
+    "bg-indigo-700",
+    "bg-amber-700",
   ];
 
   return (
     <AppLayout
-      title="Friends & Balances"
-      subtitle="Track 1-on-1 balances and simplified group settlements"
+      title="Friends"
       headerActions={
-        <button
-          type="button"
-          onClick={() => setQuickSplit((p) => ({ ...p, open: !p.open }))}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700 cursor-pointer"
-        >
-          {quickSplit.open ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-          <span>{quickSplit.open ? "Close" : "Split 1-on-1"}</span>
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setSearchOpen((prev) => !prev);
+              if (searchOpen) setSearchQuery("");
+            }}
+            aria-label="Search friends"
+            className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-600 lg:hover:bg-slate-100 lg:dark:text-zinc-300 lg:dark:hover:bg-zinc-800 cursor-pointer"
+          >
+            {searchOpen ? <X className="h-4 w-4 lg:h-4.5 lg:w-4.5" /> : <Search className="h-4 w-4 lg:h-4.5 lg:w-4.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setAddFriendOpen((prev) => !prev)}
+            aria-label="Add friend"
+            className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-700 lg:hover:bg-purple-50 lg:hover:text-purple-700 lg:dark:text-zinc-200 lg:dark:hover:bg-purple-950/50 lg:dark:hover:text-purple-400 cursor-pointer"
+          >
+            <UserPlus className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
+          </button>
+        </div>
       }
     >
-      <div className="space-y-4 sm:space-y-5 pb-20 sm:pb-6">
+      <div className="space-y-3 pb-16 sm:pb-6">
         {error && (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
             <div className="flex items-center gap-2">
@@ -576,6 +556,79 @@ export default function FriendsPage() {
             </button>
           </div>
         )}
+
+        {searchOpen && (
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              autoFocus
+              placeholder="Search friend, group, or UPI..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-9 pl-10 text-sm outline-none focus:border-purple-600 focus:bg-white dark:border-zinc-800 dark:bg-zinc-900"
+            />
+          </div>
+        )}
+
+        {addFriendOpen && (
+          <form
+            onSubmit={handleAddFriend}
+            className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-900"
+          >
+            <div className="relative flex-1">
+              <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="email"
+                required
+                placeholder="Add friend by email address..."
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm outline-none focus:border-purple-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={addingFriend}
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-purple-700 px-4 text-xs font-bold text-white transition hover:bg-purple-800 disabled:opacity-50 cursor-pointer"
+            >
+              {addingFriend ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
+              <span>Add</span>
+            </button>
+          </form>
+        )}
+
+        {/* OVERALL BALANCE HEADLINE */}
+        <div className="flex items-center justify-between gap-2 py-1">
+          <p className="font-display text-base font-semibold text-slate-800 sm:text-lg dark:text-zinc-100">
+            {summary.netBalance < -0.01 ? (
+              <>
+                Overall, you owe{" "}
+                <span className="font-bold tabular-nums text-orange-600 dark:text-orange-400">
+                  {formatINR(Math.abs(summary.netBalance))}
+                </span>
+              </>
+            ) : summary.netBalance > 0.01 ? (
+              <>
+                Overall, you are owed{" "}
+                <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                  {formatINR(summary.netBalance)}
+                </span>
+              </>
+            ) : (
+              <span>Overall, all settled up</span>
+            )}
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setQuickSplit((p) => ({ ...p, open: !p.open }))}
+            className="inline-flex h-8 items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-3 text-xs font-bold text-purple-700 hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950/50 dark:text-purple-300 cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>1-on-1</span>
+          </button>
+        </div>
 
         {/* INLINE 1-ON-1 SPLIT DRAWER */}
         {quickSplit.open && (
@@ -662,7 +715,7 @@ export default function FriendsPage() {
               <button
                 type="submit"
                 disabled={quickSplit.saving || friends.length === 0}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-purple-700 px-4 text-xs font-bold text-white hover:bg-purple-800 disabled:opacity-50 cursor-pointer"
               >
                 {quickSplit.saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                 <span>{quickSplit.saving ? "Saving..." : "Save 50/50 Split"}</span>
@@ -671,75 +724,8 @@ export default function FriendsPage() {
           </form>
         )}
 
-        {/* SUMMARY STRIP */}
-        <section className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
-          {summaryCards.map((c) => {
-            const Icon = c.icon;
-            return (
-              <div
-                key={c.label}
-                className={`rounded-2xl border bg-white p-3.5 shadow-2xs sm:p-5 dark:bg-zinc-900 ${c.cardStyle}`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`truncate text-xs font-bold uppercase tracking-wider ${c.labelStyle}`}>
-                    {c.label}
-                  </span>
-                  <span className={`hidden h-8 w-8 items-center justify-center rounded-xl sm:flex ${c.iconStyle}`}>
-                    <Icon className="h-4 w-4" />
-                  </span>
-                </div>
-                <p className={`mt-1.5 truncate font-display text-lg font-extrabold tabular-nums sm:text-2xl ${c.valStyle}`}>
-                  {c.value}
-                </p>
-                <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-zinc-400">{c.sub}</p>
-              </div>
-            );
-          })}
-        </section>
-
-        {/* ADD FRIEND & SEARCH ROW */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-          <form
-            onSubmit={handleAddFriend}
-            className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-3.5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900"
-          >
-            <div className="relative flex-1">
-              <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="email"
-                required
-                placeholder="Add friend by email address..."
-                value={inviteEmail}
-                onChange={(e) => setInviteEmail(e.target.value)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-9 text-xs font-medium text-slate-900 outline-none focus:border-indigo-500 focus:bg-white sm:text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus:bg-zinc-900"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={addingFriend}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
-            >
-              {addingFriend ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-              <span>Add</span>
-            </button>
-          </form>
-
-          <div className="flex items-center rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs sm:p-3.5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="relative w-full">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search friend, group, or UPI..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-9 text-xs font-medium text-slate-900 outline-none focus:border-indigo-500 focus:bg-white sm:text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus:bg-zinc-900"
-              />
-            </div>
-          </div>
-        </div>
-
         {/* VIEW TOGGLE TABS */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100 p-1 sm:inline-flex dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 sm:inline-flex dark:bg-zinc-900">
           {(
             [
               ["FRIENDS", Users, `Friends (${filteredFriends.length})`],
@@ -774,7 +760,7 @@ export default function FriendsPage() {
           <div className="space-y-3">
             {groupedTransfers.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-zinc-700 dark:bg-zinc-900">
-                <Handshake className="mx-auto h-8 w-8 text-emerald-500" />
+                <Handshake className="mx-auto h-8 w-8 text-indigo-500" />
                 <p className="mt-2 text-sm font-bold text-slate-900 dark:text-white">No pending group transfers</p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
                   Everyone across your shared groups is settled up!
@@ -859,7 +845,7 @@ export default function FriendsPage() {
                               <span
                                 className={`font-extrabold tabular-nums ${
                                   m.netBalance > 0.009
-                                    ? "text-emerald-600 dark:text-emerald-400"
+                                    ? "text-indigo-600 dark:text-indigo-400"
                                     : m.netBalance < -0.009
                                       ? "text-rose-600 dark:text-rose-400"
                                       : "text-slate-500"
@@ -896,129 +882,93 @@ export default function FriendsPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
-            {filteredFriends.map((friend) => {
+          <div className="divide-y divide-slate-100 dark:divide-zinc-800/80">
+            {filteredFriends.map((friend, idx) => {
               const net = Math.round((friend.totalOwedToMe - friend.totalOwedByMe) * 100) / 100;
               const isOpen = expandedId === friend.email;
+              const avatarBg = AVATAR_COLORS[idx % AVATAR_COLORS.length];
 
               return (
-                <div
-                  key={friend.email}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs transition hover:border-indigo-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-indigo-700"
-                >
+                <div key={friend.email} className="py-3.5">
                   <div
-                    className={`h-1.5 w-full ${
-                      net > 0.009
-                        ? "bg-emerald-500"
-                        : net < -0.009
-                          ? "bg-rose-500"
-                          : "bg-slate-200 dark:bg-zinc-800"
-                    }`}
-                  />
-
-                  <div className="p-4 sm:p-5">
-                    <div className="flex items-start justify-between gap-2.5">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 font-display text-sm font-extrabold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                          {friend.name.slice(0, 2).toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <h2 className="truncate font-display text-sm font-bold text-slate-900 sm:text-base dark:text-white">
-                            {friend.name}
-                          </h2>
-                          <p className="truncate text-xs text-slate-500 dark:text-zinc-400">{friend.email}</p>
-                        </div>
-                      </div>
-
-                      <span
-                        className={`shrink-0 rounded-lg px-2.5 py-1 font-display text-xs font-extrabold tabular-nums ${
-                          net > 0.009
-                            ? "bg-emerald-100/80 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
-                            : net < -0.009
-                              ? "bg-rose-100/80 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
-                              : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300"
-                        }`}
+                    onClick={() => setExpandedId(isOpen ? null : friend.email)}
+                    className="flex items-center justify-between gap-3 cursor-pointer"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${avatarBg} font-display text-sm font-bold text-white`}
                       >
-                        {net > 0.009
-                          ? `Owes you ${formatINR(net)}`
-                          : net < -0.009
-                            ? `You owe ${formatINR(Math.abs(net))}`
-                            : "Settled"}
-                      </span>
-                    </div>
-
-                    <div className="mt-3.5 grid grid-cols-2 gap-2 rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 dark:border-zinc-800 dark:bg-zinc-950">
-                      <div>
-                        <p className="text-[11px] font-semibold text-slate-500">To Receive</p>
-                        <p className="mt-0.5 text-xs font-extrabold tabular-nums text-emerald-600 sm:text-sm dark:text-emerald-400">
-                          {formatINR(friend.totalOwedToMe)}
-                        </p>
+                        {friend.name.slice(0, 2).toUpperCase()}
                       </div>
-                      <div className="border-l border-slate-200/80 pl-2.5 dark:border-zinc-800">
-                        <p className="text-[11px] font-semibold text-slate-500">To Give</p>
-                        <p className="mt-0.5 text-xs font-extrabold tabular-nums text-rose-600 sm:text-sm dark:text-rose-400">
-                          {formatINR(friend.totalOwedByMe)}
+                      <div className="min-w-0">
+                        <h2 className="truncate font-display text-sm font-bold text-slate-900 sm:text-base dark:text-white">
+                          {friend.name}
+                        </h2>
+                        <p className="truncate text-xs text-slate-400 dark:text-zinc-500">
+                          {friend.email}
                         </p>
                       </div>
                     </div>
 
-                    {isOpen && (
-                      <div className="mt-3 rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3 text-xs dark:border-indigo-800/60 dark:bg-indigo-950/30">
-                        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
-                          Group-by-Group Breakdown
-                        </p>
-                        {friend.groupBreakdowns.length === 0 ? (
-                          <p className="text-slate-600 dark:text-zinc-300">
-                            Connected via direct 1-on-1 splits (no shared groups yet).
+                    <div className="shrink-0 text-right">
+                      {net > 0.009 ? (
+                        <>
+                          <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                            owes you
                           </p>
-                        ) : (
-                          <div className="divide-y divide-indigo-200/50 dark:divide-indigo-800/50">
-                            {friend.groupBreakdowns.map((gb, idx) => (
-                              <div key={`${gb.groupName}-${idx}`} className="flex items-center justify-between py-1.5">
-                                <span className="font-semibold text-slate-800 dark:text-zinc-200">{gb.groupName}</span>
-                                <span className="font-bold tabular-nums text-slate-700 dark:text-zinc-300">
-                                  {gb.owesYou > 0
-                                    ? `Owes you ${formatINR(gb.owesYou)}`
-                                    : gb.youOwe > 0
-                                      ? `You owe ${formatINR(gb.youOwe)}`
-                                      : "Settled in group"}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
+                          <p className="font-display text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                            {formatINR(net)}
+                          </p>
+                        </>
+                      ) : net < -0.009 ? (
+                        <>
+                          <p className="text-[11px] font-medium text-orange-600 dark:text-orange-400">
+                            you owe
+                          </p>
+                          <p className="font-display text-sm font-bold tabular-nums text-orange-600 dark:text-orange-400">
+                            {formatINR(Math.abs(net))}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-xs font-medium text-slate-400 dark:text-zinc-500">
+                          settled up
+                        </p>
+                      )}
+                    </div>
+                  </div>
 
-                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs dark:border-zinc-800">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {friend.sharedGroups.length > 0 ? (
-                          friend.sharedGroups.map((g) => (
+                  {/* TREE-CONNECTED GROUP BREAKDOWN LINES (MATCHING SCREENSHOT 3) */}
+                  {friend.groupBreakdowns.length > 0 && (
+                    <div className="mt-2 ml-5 space-y-1 border-l border-slate-200 pl-4 dark:border-zinc-800">
+                      {friend.groupBreakdowns.map((gb, gbIdx) => {
+                        if (gb.owesYou <= 0 && gb.youOwe <= 0) return null;
+                        const isPositive = gb.owesYou > 0;
+                        const amt = isPositive ? gb.owesYou : gb.youOwe;
+                        return (
+                          <p key={`${gb.groupName}-${gbIdx}`} className="truncate text-xs text-slate-500 dark:text-zinc-400">
+                            {isPositive ? `${friend.name} owes you ` : `You owe ${friend.name} `}
                             <span
-                              key={g}
-                              className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 dark:bg-zinc-800 dark:text-zinc-200"
+                              className={`font-semibold tabular-nums ${
+                                isPositive
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : "text-orange-600 dark:text-orange-400"
+                              }`}
                             >
-                              <FolderKanban className="h-3 w-3 text-indigo-500" />
-                              {g}
+                              {formatINR(amt)}
                             </span>
-                          ))
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                            <Users className="h-3 w-3" />
-                            1-on-1
-                          </span>
-                        )}
+                            {` for "${gb.groupName}"`}
+                          </p>
+                        );
+                      })}
+                    </div>
+                  )}
 
-                        <button
-                          type="button"
-                          onClick={() => setExpandedId(isOpen ? null : friend.email)}
-                          className="inline-flex h-7 items-center gap-1 rounded-lg bg-slate-100 px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 cursor-pointer"
-                        >
-                          <span>{isOpen ? "Hide" : "Summary"}</span>
-                          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`} />
-                        </button>
-                      </div>
-
+                  {/* TAP TO EXPAND UPI COPY */}
+                  {isOpen && (
+                    <div className="mt-2.5 ml-5 flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 dark:bg-zinc-900">
+                      <span className="truncate text-xs font-medium text-slate-600 dark:text-zinc-300">
+                        UPI: {friend.upiId}
+                      </span>
                       <button
                         type="button"
                         onClick={() => {
@@ -1026,7 +976,7 @@ export default function FriendsPage() {
                           setCopiedEmail(friend.email);
                           setTimeout(() => setCopiedEmail(null), 2000);
                         }}
-                        className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-indigo-600 transition hover:bg-indigo-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-indigo-300 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-purple-700 shadow-2xs dark:bg-zinc-800 dark:text-purple-300 cursor-pointer"
                       >
                         {copiedEmail === friend.email ? (
                           <>
@@ -1035,14 +985,13 @@ export default function FriendsPage() {
                           </>
                         ) : (
                           <>
-                            <Smartphone className="h-3.5 w-3.5 text-slate-400" />
-                            <span className="max-w-[110px] truncate">{friend.upiId}</span>
-                            <Copy className="h-3 w-3 opacity-80" />
+                            <Copy className="h-3 w-3" />
+                            <span>Copy UPI</span>
                           </>
                         )}
                       </button>
                     </div>
-                  </div>
+                  )}
                 </div>
               );
             })}

@@ -2,21 +2,20 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
+  ArrowLeft,
   Calendar,
+  Car,
   Check,
-  CheckCircle2,
-  ChevronDown,
-  CreditCard,
   Divide,
   FileText,
-  IndianRupee,
+  Film,
+  Hotel,
   Loader2,
   Percent,
   Receipt,
-  StickyNote,
-  Tag,
-  UserCheck,
-  Users,
+  Scale,
+  ShoppingBag,
+  Utensils,
   X,
 } from "lucide-react";
 
@@ -65,13 +64,18 @@ interface SplitRowState {
   shares: string;
 }
 
+const CATEGORIES = [
+  { id: "Food", label: "Food", icon: Utensils },
+  { id: "Transportation", label: "Travel", icon: Car },
+  { id: "Shopping", label: "Shop", icon: ShoppingBag },
+  { id: "Hotel", label: "Stay", icon: Hotel },
+  { id: "Entertainment", label: "Fun", icon: Film },
+  { id: "Other", label: "Other", icon: Receipt },
+] as const;
+
 function toCents(value: string | number): number {
   const num = Number(value);
   return Number.isFinite(num) ? Math.round(num * 100) : 0;
-}
-
-function preventWheelChange(e: React.WheelEvent<HTMLInputElement>) {
-  e.currentTarget.blur();
 }
 
 function dividePaise(totalPaise: number, weights: number[]): number[] {
@@ -174,6 +178,17 @@ function toDateInput(value: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : new Date().toISOString().slice(0, 10);
 }
 
+function formatFriendlyDate(dateStr: string): string {
+  if (!dateStr) return "Today";
+  const today = new Date().toISOString().split("T")[0];
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().split("T")[0];
+  if (dateStr === today) return "Today";
+  if (dateStr === yesterday) return "Yesterday";
+  const parsed = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
 function getAuthHeaders(): HeadersInit {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   const token = localStorage.getItem("splitmate_token");
@@ -200,6 +215,7 @@ export default function EditExpenseModal({
   const [notes, setNotes] = useState(expense.notes || "");
   const [payerId, setPayerId] = useState(() => initPayerId(expense, members));
   const [splitRows, setSplitRows] = useState<SplitRowState[]>(() => initSplits(expense, members));
+  const [showSplitTable, setShowSplitTable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -214,6 +230,7 @@ export default function EditExpenseModal({
     setNotes(expense.notes || "");
     setPayerId(initPayerId(expense, members));
     setSplitRows(initSplits(expense, members));
+    setShowSplitTable(false);
     setError(null);
   }, [expense, members, open]);
 
@@ -235,9 +252,9 @@ export default function EditExpenseModal({
   );
 
   const payersMatch = totalCents > 0 && members.some((member) => member.id === payerId);
-  const splitsMatch = totalCents > 0 && splitTotalCents === totalCents;
+  const splitsMatch = totalCents > 0 && Math.abs(splitTotalCents - totalCents) <= 1;
   const canSave = Boolean(title.trim()) && payersMatch && splitsMatch && !saving;
-  const sym = currencyCode === "INR" ? "₹" : "";
+  const sym = currencyCode === "INR" ? "₹" : currencyCode;
 
   function onAmountChange(val: string) {
     setAmount(val);
@@ -278,17 +295,6 @@ export default function EditExpenseModal({
       }
       return updated;
     });
-  }
-
-  function onEqualAll() {
-    setSplitType("EQUAL");
-    setSplitRows((prev) =>
-      applySplits(
-        totalCents,
-        "EQUAL",
-        prev.map((r) => ({ ...r, included: true })),
-      ),
-    );
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -335,9 +341,30 @@ export default function EditExpenseModal({
     }
   }
 
+  const includedCount = splitRows.filter((r) => r.included).length;
+  const splitLabel =
+    splitType === "EQUAL"
+      ? includedCount === members.length
+        ? "equally"
+        : `equally (${includedCount})`
+      : splitType === "EXACT"
+        ? "by exact amounts"
+        : splitType === "PERCENTAGE"
+          ? "by percentage"
+          : "by shares";
+
+  const splitTabs = [
+    { id: "EQUAL", label: "Equally", icon: Divide },
+    { id: "EXACT", label: "Exact", icon: Receipt },
+    { id: "PERCENTAGE", label: "Percent", icon: Percent },
+    { id: "SHARES", label: "Shares", icon: Scale },
+  ];
+
+  const remainingCents = totalCents - splitTotalCents;
+
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4"
       role="presentation"
       onMouseDown={onClose}
     >
@@ -346,60 +373,211 @@ export default function EditExpenseModal({
         aria-modal="true"
         aria-labelledby="edit-expense-title"
         onMouseDown={(e) => e.stopPropagation()}
-        className="max-h-[94dvh] w-full max-w-2xl overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl dark:border-zinc-800 dark:bg-zinc-900"
+        className="max-h-[92dvh] w-full max-w-lg overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl dark:border-zinc-800 dark:bg-zinc-950"
       >
-        <header className="flex items-center justify-between gap-3 border-b border-slate-100 p-4 sm:p-5 dark:border-zinc-800">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
-              <Receipt className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
-                UPDATE BILL
-              </p>
-              <h2 id="edit-expense-title" className="font-display text-base font-extrabold sm:text-lg dark:text-white">
+        <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5 dark:border-zinc-800">
+          {showSplitTable ? (
+            <button
+              type="button"
+              onClick={() => setShowSplitTable(false)}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-zinc-200 cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300">
+                <Receipt className="h-4 w-4" />
+              </span>
+              <h2 id="edit-expense-title" className="font-display text-base font-bold text-slate-900 dark:text-white">
                 Edit expense
               </h2>
             </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          )}
+
+          {showSplitTable ? (
+            <button
+              type="button"
+              onClick={() => setShowSplitTable(false)}
+              className="rounded-full bg-purple-700 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+            >
+              Done
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </header>
 
-        <form
-          onSubmit={handleSubmit}
-          className="max-h-[calc(94dvh-4.5rem)] space-y-5 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6"
-        >
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <div>
-              <label htmlFor="edit-exp-title" className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                <FileText className="h-3.5 w-3.5 text-indigo-500" />
-                <span>Description</span>
-              </label>
-              <input
-                id="edit-exp-title"
-                required
-                maxLength={160}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-sm font-medium outline-none focus:border-indigo-500 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950 dark:text-white dark:focus:bg-zinc-900"
-              />
+        {showSplitTable ? (
+          <div className="max-h-[calc(92dvh-4rem)] space-y-4 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="flex items-center justify-between text-xs font-bold">
+              <span className="text-slate-500">Adjust split</span>
+              <span className={splitsMatch ? "text-emerald-600" : "text-orange-600"}>
+                {splitsMatch
+                  ? "Balanced"
+                  : `${remainingCents > 0 ? "Remaining" : "Over by"} ${sym}${(Math.abs(remainingCents) / 100).toFixed(2)}`}
+              </span>
             </div>
 
-            <div>
-              <label htmlFor="edit-exp-amount" className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                <IndianRupee className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-                <span>Amount ({currencyCode})</span>
-              </label>
-              <div className="relative mt-1.5">
-                <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs font-extrabold text-indigo-600 dark:text-indigo-400">
-                  {sym || currencyCode}
+            <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-zinc-900">
+              {splitTabs.map((tab) => {
+                const TabIcon = tab.icon;
+                const active = splitType === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => onSplitTypeChange(tab.id)}
+                    className={`flex flex-col items-center gap-0.5 rounded-lg py-2 text-[11px] font-bold transition cursor-pointer ${
+                      active
+                        ? "bg-white text-purple-700 shadow-2xs dark:bg-zinc-800 dark:text-purple-300"
+                        : "text-slate-500 dark:text-zinc-400"
+                    }`}
+                  >
+                    <TabIcon className="h-3.5 w-3.5" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+              {splitRows.map((row) => {
+                const member = members.find((m) => m.id === row.memberId);
+                const name = member?.name || "Member";
+                return (
+                  <div key={row.memberId} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {splitType === "EQUAL" && (
+                        <input
+                          type="checkbox"
+                          checked={row.included}
+                          onChange={() => onToggleMember(row.memberId)}
+                          className="h-4 w-4 rounded accent-purple-700 cursor-pointer"
+                        />
+                      )}
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-purple-100 text-xs font-bold text-purple-700 dark:bg-purple-950 dark:text-purple-300">
+                        {name.charAt(0).toUpperCase()}
+                      </span>
+                      <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                        {name}
+                      </span>
+                    </div>
+
+                    {splitType === "EQUAL" ? (
+                      <span className="text-sm font-bold tabular-nums text-slate-700 dark:text-zinc-200">
+                        {sym}{row.amount}
+                      </span>
+                    ) : splitType === "EXACT" ? (
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={row.included ? row.amount : "0.00"}
+                        onChange={(e) => onSplitInput(row.memberId, "amount", e.target.value)}
+                        className="h-9 w-24 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-right text-sm font-bold tabular-nums outline-none focus:border-purple-600 dark:border-zinc-700 dark:bg-zinc-950"
+                      />
+                    ) : splitType === "PERCENTAGE" ? (
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-slate-400 tabular-nums">{sym}{row.amount}</span>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={row.percent}
+                          onChange={(e) => onSplitInput(row.memberId, "percent", e.target.value)}
+                          className="h-9 w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 text-right text-sm font-bold tabular-nums outline-none focus:border-purple-600 dark:border-zinc-700 dark:bg-zinc-950"
+                        />
+                        <span className="text-xs text-slate-400">%</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-slate-400 tabular-nums">{sym}{row.amount}</span>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={row.shares}
+                          onChange={(e) => onSplitInput(row.memberId, "shares", e.target.value)}
+                          className="h-9 w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 text-right text-sm font-bold tabular-nums outline-none focus:border-purple-600 dark:border-zinc-700 dark:bg-zinc-950"
+                        />
+                        <span className="text-xs text-slate-400">x</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowSplitTable(false)}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-purple-700 text-sm font-bold text-white cursor-pointer"
+            >
+              <Check className="h-4 w-4" />
+              Apply split
+            </button>
+          </div>
+        ) : (
+          <form
+            onSubmit={handleSubmit}
+            className="max-h-[calc(92dvh-4rem)] space-y-4 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          >
+            {error && (
+              <div className="flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {/* CATEGORY ICON CHIPS */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              {CATEGORIES.map((cat) => {
+                const CatIcon = cat.icon;
+                const active = category === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setCategory(cat.id)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                      active
+                        ? "bg-purple-700 text-white"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-zinc-900 dark:text-zinc-300"
+                    }`}
+                  >
+                    <CatIcon className="h-3.5 w-3.5" />
+                    <span>{cat.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* DESCRIPTION & AMOUNT */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-3 border-b border-slate-200 pb-2 dark:border-zinc-800">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-zinc-900 dark:text-zinc-300">
+                  <FileText className="h-4 w-4" />
+                </span>
+                <input
+                  id="edit-exp-title"
+                  required
+                  maxLength={160}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Description"
+                  className="w-full bg-transparent py-1 text-base font-semibold text-slate-900 outline-none dark:text-white"
+                />
+              </div>
+
+              <div className="flex items-center gap-3 border-b border-slate-200 pb-2.5 dark:border-zinc-800">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-50 font-display text-base font-extrabold text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
+                  {sym}
                 </span>
                 <input
                   id="edit-exp-amount"
@@ -407,270 +585,78 @@ export default function EditExpenseModal({
                   type="text"
                   inputMode="decimal"
                   value={amount}
-                  onWheel={preventWheelChange}
                   onChange={(e) => onAmountChange(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pr-3.5 pl-9 font-display text-sm font-extrabold tabular-nums outline-none focus:border-indigo-500 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950 dark:text-white dark:focus:bg-zinc-900"
+                  className="w-full bg-transparent font-display text-3xl font-extrabold tabular-nums text-slate-900 outline-none dark:text-white"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:col-span-2 sm:gap-3.5">
-              <div>
-                <label htmlFor="edit-exp-category" className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                  <Tag className="h-3.5 w-3.5 text-indigo-500" />
-                  <span>Category</span>
-                </label>
-                <input
-                  id="edit-exp-category"
-                  maxLength={80}
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold outline-none focus:border-indigo-500 focus:bg-white sm:text-sm dark:border-zinc-800 dark:bg-zinc-950 dark:text-white dark:focus:bg-zinc-900"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="edit-exp-date" className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                  <Calendar className="h-3.5 w-3.5 text-indigo-500" />
-                  <span>Date</span>
-                </label>
-                <input
-                  id="edit-exp-date"
-                  required
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold outline-none focus:border-indigo-500 focus:bg-white sm:text-sm dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 sm:col-span-2 sm:gap-3.5">
-              <div>
-                <label htmlFor="edit-exp-split" className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                  <Percent className="h-3.5 w-3.5 text-indigo-500" />
-                  <span>Split type</span>
-                </label>
-                <div className="relative mt-1.5">
-                  <select
-                    id="edit-exp-split"
-                    value={splitType}
-                    onChange={(e) => onSplitTypeChange(e.target.value)}
-                    className="h-11 w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/70 pr-8 pl-3 text-xs font-semibold outline-none focus:border-indigo-500 focus:bg-white sm:text-sm dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 cursor-pointer"
-                  >
-                    {["EQUAL", "EXACT", "PERCENTAGE", "SHARES"].map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="edit-exp-method" className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                  <CreditCard className="h-3.5 w-3.5 text-indigo-500" />
-                  <span>Payment method</span>
-                </label>
-                <input
-                  id="edit-exp-method"
-                  maxLength={40}
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold outline-none focus:border-indigo-500 focus:bg-white sm:text-sm dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Paid By */}
-          <section className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 sm:p-4 dark:border-zinc-800 dark:bg-zinc-950/50">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <UserCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-200">
-                  Paid by
-                </h3>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
-                  {payersMatch ? "Full amount" : "Choose a payer"}
-                </span>
-              </div>
-            </div>
-
-            <div className="relative">
+            {/* PAID BY & SPLIT PILL */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl bg-slate-50 px-3 py-3 text-xs text-slate-600 dark:bg-zinc-900 dark:text-zinc-300">
+              <span>Paid by</span>
               <select
                 value={payerId}
                 onChange={(e) => setPayerId(e.target.value)}
-                className="h-10 w-full appearance-none rounded-xl border border-slate-200 bg-white pr-8 pl-3 text-xs font-semibold sm:text-sm dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 cursor-pointer"
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white cursor-pointer"
               >
-                {members.map((member) => (
-                  <option key={member.id} value={member.id}>{member.name}</option>
+                {members.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            </div>
-          </section>
-
-          {/* Split */}
-          <section className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 sm:p-4 dark:border-zinc-800 dark:bg-zinc-950/50">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-200">
-                  Split ({splitType})
-                </h3>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
-                    splitsMatch
-                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
-                      : "bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300"
-                  }`}
-                >
-                  {splitsMatch && <CheckCircle2 className="h-3 w-3" />}
-                  {(splitTotalCents / 100).toFixed(2)} / {(totalCents / 100).toFixed(2)}
-                </span>
-              </div>
-
+              <span>and split</span>
               <button
                 type="button"
-                onClick={onEqualAll}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-indigo-800/60 dark:bg-zinc-900 dark:text-indigo-400 cursor-pointer"
+                onClick={() => setShowSplitTable(true)}
+                className="rounded-lg border border-purple-300 bg-purple-50 px-2.5 py-1 text-xs font-bold text-purple-700 transition hover:bg-purple-100 dark:border-purple-700 dark:bg-purple-950/60 dark:text-purple-300 cursor-pointer"
               >
-                <Divide className="h-3.5 w-3.5" />
-                Split equally
+                {splitLabel}
               </button>
             </div>
 
-            <div className="divide-y divide-slate-200/70 rounded-xl border border-slate-200/80 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
-              {members.map((member) => {
-                const row = splitRows.find((r) => r.memberId === member.id);
-                const included = row?.included ?? true;
+            {/* CLEAN CALENDAR DATE CHIP + PAYMENT METHOD */}
+            <div className="flex items-center justify-between gap-2">
+              <label className="relative inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer">
+                <Calendar className="h-3.5 w-3.5 text-purple-700 dark:text-purple-400" />
+                <span>{formatFriendlyDate(date)}</span>
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="absolute inset-0 h-full w-full opacity-0 cursor-pointer"
+                />
+              </label>
 
-                return (
-                  <div key={member.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs sm:text-sm">
-                    <button
-                      type="button"
-                      onClick={() => onToggleMember(member.id)}
-                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
-                    >
-                      <span
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                          included
-                            ? "border-indigo-600 bg-indigo-600 text-white"
-                            : "border-slate-300 bg-white dark:border-zinc-700 dark:bg-zinc-950"
-                        }`}
-                      >
-                        {included && <Check className="h-3 w-3" />}
-                      </span>
-                      <span className={`truncate font-semibold ${included ? "text-slate-800 dark:text-zinc-200" : "text-slate-400 line-through"}`}>
-                        {member.name}
-                      </span>
-                    </button>
-
-                    {!included ? (
-                      <span className="text-xs text-slate-400 tabular-nums">{sym}0.00</span>
-                    ) : splitType === "EQUAL" ? (
-                      <span className="font-mono text-xs font-bold tabular-nums sm:text-sm dark:text-white">
-                        {sym}{row?.amount ?? "0.00"}
-                      </span>
-                    ) : splitType === "EXACT" ? (
-                      <div className="relative w-28 sm:w-32">
-                        <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-xs font-bold text-slate-400">{sym}</span>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          value={row?.amount ?? "0.00"}
-                          onWheel={preventWheelChange}
-                          onChange={(e) => onSplitInput(member.id, "amount", e.target.value)}
-                          className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/70 pr-2.5 pl-6 text-right text-xs font-bold tabular-nums sm:text-sm dark:border-zinc-800 dark:bg-zinc-950"
-                        />
-                      </div>
-                    ) : splitType === "PERCENTAGE" ? (
-                      <div className="flex items-center gap-2">
-                        <span className="hidden text-xs font-bold text-indigo-600 tabular-nums sm:inline dark:text-indigo-400">
-                          {sym}{row?.amount ?? "0.00"}
-                        </span>
-                        <div className="relative w-24">
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            value={row?.percent ?? "0"}
-                            onWheel={preventWheelChange}
-                            onChange={(e) => onSplitInput(member.id, "percent", e.target.value)}
-                            className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/70 pr-6 pl-2 text-right text-xs font-bold tabular-nums sm:text-sm dark:border-zinc-800 dark:bg-zinc-950"
-                          />
-                          <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-xs text-slate-400">%</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <span className="hidden text-xs font-bold text-indigo-600 tabular-nums sm:inline dark:text-indigo-400">
-                          {sym}{row?.amount ?? "0.00"}
-                        </span>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          value={row?.shares ?? "1"}
-                          onWheel={preventWheelChange}
-                          onChange={(e) => onSplitInput(member.id, "shares", e.target.value)}
-                          className="h-9 w-20 rounded-lg border border-slate-200 bg-slate-50/70 px-2 text-center text-xs font-bold tabular-nums sm:text-sm dark:border-zinc-800 dark:bg-zinc-950"
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              <select
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+                className="h-9 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
+              >
+                <option value="UPI">UPI</option>
+                <option value="CASH">Cash</option>
+                <option value="CARD">Card</option>
+                <option value="BANK">Bank</option>
+                <option value="OTHER">Other</option>
+              </select>
             </div>
-          </section>
 
-          <div>
-            <label htmlFor="edit-exp-notes" className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-              <StickyNote className="h-3.5 w-3.5 text-indigo-500" />
-              <span>Notes (Optional)</span>
-            </label>
-            <textarea
-              id="edit-exp-notes"
-              maxLength={2000}
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="mt-1.5 w-full resize-none rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs font-medium outline-none focus:border-indigo-500 focus:bg-white sm:text-sm dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
-            />
-          </div>
+            {!splitsMatch && totalCents > 0 && (
+              <p className="text-center text-xs font-semibold text-orange-600">
+                Split doesn&apos;t match total — tap &ldquo;{splitLabel}&rdquo; to adjust
+              </p>
+            )}
 
-          {error && (
-            <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700 sm:text-sm dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>{error}</p>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-4 sm:flex sm:justify-end dark:border-zinc-800">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-11 rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-600 hover:bg-slate-50 sm:text-sm dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
-            >
-              Cancel
-            </button>
             <button
               type="submit"
               disabled={!canSave}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-xs font-bold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm cursor-pointer"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-purple-700 text-sm font-bold text-white shadow-md transition hover:bg-purple-800 disabled:opacity-50 cursor-pointer"
             >
-              {saving ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Check className="h-4 w-4" />
-                  Save changes
-                </>
-              )}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              <span>{saving ? "Saving..." : "Save changes"}</span>
             </button>
-          </div>
-        </form>
+          </form>
+        )}
       </section>
     </div>
   );

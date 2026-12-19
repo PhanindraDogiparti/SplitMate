@@ -40,17 +40,18 @@ function normalizePayers(amountMinor, payers, paidByMemberId, memberIds) {
   return [payer];
 }
 
-async function createGroup({ name, description, type, customTypeLabel, currency, simplifyDebts, members }) {
+async function createGroup({ name, description, type, customTypeLabel, currency, budget, simplifyDebts, members }) {
   const db = getClient();
   const groupId = generateId();
   const createdAt = timestamp();
   const memberIds = members.map(() => generateId());
+  const budgetMinor = budget != null && Number(budget) > 0 ? toMinorUnits(Number(budget)) : null;
 
   await withWriteTransaction(db, async (transaction) => {
     await transaction.execute({
       sql: `INSERT INTO groups
-        (id, name, description, group_type, custom_type_label, currency, simplify_debts, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, name, description, group_type, custom_type_label, currency, budget_minor, simplify_debts, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
         groupId,
         name,
@@ -58,6 +59,7 @@ async function createGroup({ name, description, type, customTypeLabel, currency,
         type || 'OTHER',
         customTypeLabel || null,
         currency || 'INR',
+        budgetMinor,
         simplifyDebts !== false ? 1 : 0,
         createdAt,
         createdAt,
@@ -90,6 +92,7 @@ async function createGroup({ name, description, type, customTypeLabel, currency,
     type: type || 'OTHER',
     customTypeLabel,
     currency: currency || 'INR',
+    budget: budgetMinor ? toAmount(budgetMinor) : null,
     simplifyDebts: simplifyDebts !== false,
     createdAt,
     members: members.map((member, index) => ({
@@ -174,6 +177,7 @@ async function getGroups(userEmail) {
     type: row.group_type,
     customTypeLabel: row.custom_type_label,
     currency: row.currency,
+    budget: row.budget_minor ? toAmount(row.budget_minor) : null,
     simplifyDebts: Boolean(row.simplify_debts),
     memberCount: Number(row.member_count),
     totalSpend: toAmount(row.total_spend_minor),
@@ -198,11 +202,27 @@ async function getGroupById(groupId) {
   }
 
   const group = groupResult.rows[0];
-  const [members, expenses, settlements] = await Promise.all([
+  const [members, expenses, settlements, deletedResult] = await Promise.all([
     getGroupMembers(groupId),
     getGroupExpenses(groupId),
     getGroupSettlements(groupId),
+    db.execute({
+      sql: `SELECT id, message, currency, amount_minor, created_at
+        FROM activity_notifications
+        WHERE group_id = ? AND type = 'EXPENSE_DELETED'
+        ORDER BY created_at DESC
+        LIMIT 25`,
+      args: [groupId],
+    }).catch(() => ({ rows: [] })),
   ]);
+
+  const deletedExpenses = (deletedResult.rows || []).map((row) => ({
+    id: row.id,
+    title: row.message,
+    totalAmount: toAmount(row.amount_minor),
+    currency: row.currency || group.currency,
+    deletedAt: row.created_at,
+  }));
 
   return {
     id: group.id,
@@ -211,12 +231,14 @@ async function getGroupById(groupId) {
     type: group.group_type,
     customTypeLabel: group.custom_type_label,
     currency: group.currency,
+    budget: group.budget_minor ? toAmount(group.budget_minor) : null,
     simplifyDebts: Boolean(group.simplify_debts),
     createdAt: group.created_at,
     updatedAt: group.updated_at,
     members,
     expenses,
     settlements,
+    deletedExpenses,
   };
 }
 
@@ -225,7 +247,7 @@ async function updateGroup(groupId, updates) {
 
   await getGroupById(groupId); // Validates existence
 
-  const allowedFields = ['name', 'description', 'type', 'customTypeLabel', 'currency', 'simplifyDebts'];
+  const allowedFields = ['name', 'description', 'type', 'customTypeLabel', 'currency', 'budget', 'simplifyDebts'];
   const setClauses = [];
   const args = [];
 
@@ -233,10 +255,13 @@ async function updateGroup(groupId, updates) {
     if (allowedFields.includes(key)) {
       const dbKey = key === 'customTypeLabel' ? 'custom_type_label' :
                     key === 'simplifyDebts' ? 'simplify_debts' :
+                    key === 'budget' ? 'budget_minor' :
                     key === 'type' ? 'group_type' : key;
       setClauses.push(`${dbKey} = ?`);
       if (key === 'simplifyDebts') {
         args.push(value ? 1 : 0);
+      } else if (key === 'budget') {
+        args.push(value != null && Number(value) > 0 ? toMinorUnits(Number(value)) : null);
       } else {
         args.push(value);
       }
@@ -902,7 +927,7 @@ async function updateExpense(groupId, expenseId, updates) {
 async function deleteExpense(groupId, expenseId) {
   const db = getClient();
 
-  await getGroupById(groupId); // Validates existence
+  const group = await getGroupById(groupId); // Validates existence
 
   const existing = await db.execute({
     sql: 'SELECT * FROM expenses WHERE id = ? AND group_id = ?',
@@ -912,6 +937,11 @@ async function deleteExpense(groupId, expenseId) {
   if (existing.rows.length === 0) {
     throw ApiError.notFound('Expense not found');
   }
+
+  const deletedExpense = existing.rows[0];
+  const targetEmails = (group.members || [])
+    .map((m) => (m.email ? String(m.email).trim().toLowerCase() : ''))
+    .filter(Boolean);
 
   await withWriteTransaction(db, async (transaction) => {
     const oldExpense = existing.rows[0];
@@ -956,6 +986,24 @@ async function deleteExpense(groupId, expenseId) {
     await transaction.execute({
       sql: 'DELETE FROM expenses WHERE id = ?',
       args: [expenseId],
+    });
+
+    await transaction.execute({
+      sql: `INSERT INTO activity_notifications
+        (id, type, title, message, group_id, group_name, currency, amount_minor, target_emails, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        generateId('notif'),
+        'EXPENSE_DELETED',
+        'Expense deleted',
+        deletedExpense.title,
+        groupId,
+        group.name || 'Group',
+        group.currency || 'INR',
+        Number(deletedExpense.amount_minor) || 0,
+        JSON.stringify(targetEmails),
+        timestamp(),
+      ],
     });
   });
 

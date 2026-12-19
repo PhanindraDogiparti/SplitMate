@@ -5,15 +5,77 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
   }
+
   body {
     font-family: "Inter", system-ui, -apple-system, sans-serif;
+    background-color: #ffffff;
   }
-  h1, h2, h3, h4, .font-display {
+
+  .dark body {
+    background-color: #09090b;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
     font-family: "Plus Jakarta Sans", "Inter", sans-serif;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Clean Purple Mobile-App Surfaces & Buttons */
+.glass-surface {
+  background-color: #ffffff;
+  border-color: rgba(226, 232, 240, 0.9);
+}
+
+.dark .glass-surface {
+  background-color: #18181b;
+  border-color: rgba(39, 39, 42, 0.95);
+}
+
+.btn-modern {
+  background-color: #6d28d9;
+  box-shadow: 0 6px 16px -4px rgba(109, 40, 217, 0.38);
+}
+
+.btn-modern:hover {
+  background-color: #5b21b6;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-pop-in {
+  animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

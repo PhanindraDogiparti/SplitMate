@@ -302,7 +302,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="min-h-screen text-slate-900 transition-colors duration-200 dark:text-zinc-100">
       <header className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
@@ -327,7 +327,7 @@ export default function RegisterPage() {
       </header>
 
       <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid w-full grid-cols-1 overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/5 lg:grid-cols-12 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/40">
+        <div className="glass-surface grid w-full grid-cols-1 overflow-hidden rounded-3xl border lg:grid-cols-12">
           <div className="hidden flex-col justify-between bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-700 p-10 text-white lg:col-span-5 lg:flex">
             <div>
               <Link to="/" className="inline-flex items-center gap-2.5">
@@ -352,7 +352,7 @@ export default function RegisterPage() {
                     className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
                       step === "details"
                         ? "bg-white text-indigo-700"
-                        : "bg-emerald-400 text-emerald-950"
+                        : "bg-indigo-400 text-indigo-950"
                     }`}
                   >
                     {step === "verify-otp" ? <Check className="h-4 w-4" /> : "1"}
@@ -391,11 +391,11 @@ export default function RegisterPage() {
 
             <div className="space-y-3 border-t border-white/15 pt-6 text-xs text-indigo-100">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-300" />
                 <span>Unlimited groups, friends &amp; expense splits</span>
               </div>
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" />
+                <ShieldCheck className="h-4 w-4 shrink-0 text-indigo-300" />
                 <span>Paise-accurate Decimal calculations</span>
               </div>
             </div>
@@ -571,7 +571,7 @@ export default function RegisterPage() {
                             key={rule.label}
                             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
                               rule.ok
-                                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
+                                ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400"
                                 : "bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400"
                             }`}
                           >
@@ -607,7 +607,7 @@ export default function RegisterPage() {
                     <button
                       type="submit"
                       disabled={isLoading}
-                      className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-600 cursor-pointer"
+                      className="btn-modern mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-60 cursor-pointer"
                     >
                       {isLoading ? (
                         <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -701,7 +701,7 @@ export default function RegisterPage() {
                     <button
                       type="submit"
                       disabled={isLoading || otpDigits.join("").length !== 6}
-                      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700 disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600 cursor-pointer"
+                      className="btn-modern flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50 cursor-pointer"
                     >
                       {isLoading ? (
                         <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />

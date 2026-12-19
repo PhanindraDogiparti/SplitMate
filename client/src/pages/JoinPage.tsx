@@ -131,8 +131,8 @@ export default function JoinPage() {
         <div className="rounded-2xl border p-8 shadow-2xs text-center">
           {isSuccess ? (
             <>
-              <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500 dark:text-emerald-400" />
-              <h2 className="mt-4 font-display text-xl font-bold text-emerald-700 dark:text-emerald-300">
+              <CheckCircle2 className="mx-auto h-12 w-12 text-indigo-500 dark:text-indigo-400" />
+              <h2 className="mt-4 font-display text-xl font-bold text-indigo-700 dark:text-indigo-300">
                 Welcome to the Group!
               </h2>
               <p className="mt-2 text-sm text-slate-600 dark:text-zinc-400">
