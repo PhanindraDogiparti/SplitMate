@@ -615,36 +615,40 @@ async function createExpense(groupId, {
       ],
     });
 
-    for (const split of expenseSplits) {
-      await transaction.execute({
-        sql: `INSERT INTO expense_splits (id, expense_id, member_id, amount_minor)
-          VALUES (?, ?, ?, ?)`,
-        args: [generateId(), expenseId, split.memberId, split.amountMinor],
-      });
-    }
-    for (const payer of payerAllocations) {
-      await transaction.execute({
-        sql: `INSERT INTO expense_payers (id, expense_id, member_id, amount_minor)
-          VALUES (?, ?, ?, ?)`,
-        args: [generateId(), expenseId, payer.memberId, payer.amountMinor],
-      });
-      await transaction.execute({
-        sql: `UPDATE group_members
-          SET net_balance_minor = net_balance_minor + ?
-          WHERE id = ? AND group_id = ?`,
-        args: [payer.amountMinor, payer.memberId, groupId],
-      });
-    }
-    for (const split of expenseSplits) {
-      if (split.amountMinor !== 0) {
-        await transaction.execute({
+    await Promise.all([
+      ...expenseSplits.map((split) =>
+        transaction.execute({
+          sql: `INSERT INTO expense_splits (id, expense_id, member_id, amount_minor)
+            VALUES (?, ?, ?, ?)`,
+          args: [generateId(), expenseId, split.memberId, split.amountMinor],
+        }),
+      ),
+      ...payerAllocations.map((payer) =>
+        transaction.execute({
+          sql: `INSERT INTO expense_payers (id, expense_id, member_id, amount_minor)
+            VALUES (?, ?, ?, ?)`,
+          args: [generateId(), expenseId, payer.memberId, payer.amountMinor],
+        }),
+      ),
+      ...payerAllocations.map((payer) =>
+        transaction.execute({
           sql: `UPDATE group_members
-            SET net_balance_minor = net_balance_minor - ?
+            SET net_balance_minor = net_balance_minor + ?
             WHERE id = ? AND group_id = ?`,
-          args: [split.amountMinor, split.memberId, groupId],
-        });
-      }
-    }
+          args: [payer.amountMinor, payer.memberId, groupId],
+        }),
+      ),
+      ...expenseSplits
+        .filter((split) => split.amountMinor !== 0)
+        .map((split) =>
+          transaction.execute({
+            sql: `UPDATE group_members
+              SET net_balance_minor = net_balance_minor - ?
+              WHERE id = ? AND group_id = ?`,
+            args: [split.amountMinor, split.memberId, groupId],
+          }),
+        ),
+    ]);
   });
 
   return getExpenseById(groupId, expenseId);

@@ -24,7 +24,9 @@ import {
 } from "lucide-react";
 import {
   getLastPushSeenAt,
+  getNotificationPermission,
   isPushAlertsEnabled,
+  requestPushPermission,
   setLastPushSeenAt,
   showLocalPushNotification,
   usePWA,
@@ -34,6 +36,12 @@ const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 let cachedNotifications: NotificationItem[] = [];
 let lastNotificationsFetchAt = 0;
+
+if (typeof window !== "undefined") {
+  window.addEventListener("splitmate:notifications-refresh", () => {
+    lastNotificationsFetchAt = 0;
+  });
+}
 
 interface StoredUser {
   id?: string;
@@ -141,7 +149,7 @@ export default function AppLayout({
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
-  const [liveToast, setLiveToast] = useState<NotificationItem | null>(null);
+  const [pushPermission, setPushPermission] = useState(() => getNotificationPermission());
   const [lastReadAt, setLastReadAt] = useState(
     () => Number(localStorage.getItem(notificationReadKey)) || 0,
   );
@@ -192,12 +200,9 @@ export default function AppLayout({
         const newest = filtered[0];
         const newestTime = new Date(newest.createdAt).getTime();
         const lastPushSeen = getLastPushSeenAt();
-        if (Number.isFinite(newestTime) && newestTime > lastPushSeen && newestTime > lastReadAt) {
+        const isRecentFirstTime = lastPushSeen === 0 && Number.isFinite(newestTime) && Date.now() - newestTime < 60_000;
+        if (Number.isFinite(newestTime) && (newestTime > lastPushSeen || isRecentFirstTime) && newestTime > lastReadAt) {
           setLastPushSeenAt(newestTime);
-          setLiveToast(newest);
-          window.setTimeout(() => {
-            setLiveToast((curr) => (curr?.id === newest.id ? null : curr));
-          }, 5000);
           if (isPushAlertsEnabled()) {
             void showLocalPushNotification({
               title: `${newest.title} · ${newest.groupName}`,
@@ -231,9 +236,7 @@ export default function AppLayout({
     }
 
     const pollTimer = window.setInterval(() => {
-      if (!document.hidden) {
-        void fetchNotifications(true);
-      }
+      void fetchNotifications(true);
     }, 20_000);
 
     const handleRefresh = () => void fetchNotifications(true);
@@ -318,6 +321,9 @@ export default function AppLayout({
     const nextOpen = !notificationsOpen;
     setNotificationsOpen(nextOpen);
     if (nextOpen) {
+      if (getNotificationPermission() === "default") {
+        void requestPushPermission().then((perm) => setPushPermission(perm));
+      }
       void fetchNotifications(notifications.length > 0);
     }
   }
@@ -339,34 +345,6 @@ export default function AppLayout({
 
   return (
     <div className="min-h-dvh w-full bg-white pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-slate-900 lg:bg-slate-50/60 lg:pb-0 dark:bg-zinc-950 dark:text-zinc-100">
-      {liveToast && (
-        <div className="animate-pop-in fixed top-3 right-3 left-3 z-50 mx-auto max-w-md rounded-2xl border border-purple-200 bg-white p-3 shadow-xl dark:border-purple-800 dark:bg-zinc-900">
-          <div className="flex items-start gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300">
-              <Bell className="h-4 w-4" />
-            </span>
-            <Link
-              to={`/groups/${liveToast.groupId}`}
-              onClick={() => setLiveToast(null)}
-              className="min-w-0 flex-1"
-            >
-              <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
-                {liveToast.title} · {liveToast.groupName}
-              </p>
-              <p className="truncate text-[11px] text-slate-600 dark:text-zinc-300">
-                {liveToast.message} ({formatNotificationAmount(liveToast.amount, liveToast.currency)})
-              </p>
-            </Link>
-            <button
-              type="button"
-              onClick={() => setLiveToast(null)}
-              className="text-slate-400 hover:text-slate-600 cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
       <div className="flex min-h-dvh w-full">
         {/* DESKTOP SIDEBAR */}
         <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col justify-between border-r border-slate-200/80 bg-white p-4 lg:flex dark:border-zinc-800 dark:bg-zinc-950">
@@ -559,6 +537,20 @@ export default function AppLayout({
                         </header>
 
                         <div className="overflow-y-auto">
+                          {pushPermission === "default" && (
+                            <div className="flex items-center justify-between gap-2 border-b border-purple-100 bg-purple-50/80 px-3.5 py-2.5 dark:border-purple-900/40 dark:bg-purple-950/30">
+                              <span className="text-[11px] font-semibold text-purple-800 dark:text-purple-200">
+                                Get alerts in your mobile status bar
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => void requestPushPermission().then((perm) => setPushPermission(perm))}
+                                className="shrink-0 rounded-full bg-purple-700 px-3 py-1 text-[11px] font-bold text-white hover:bg-purple-800 cursor-pointer"
+                              >
+                                Enable
+                              </button>
+                            </div>
+                          )}
                           {notificationsLoading && notifications.length === 0 ? (
                             <div className="flex items-center justify-center gap-2 p-6 text-xs text-slate-500">
                               <Loader2 className="h-4 w-4 animate-spin" />

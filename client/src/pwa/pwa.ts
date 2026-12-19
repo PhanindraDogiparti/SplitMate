@@ -158,14 +158,19 @@ export async function showLocalPushNotification(options: {
   if (!isPushAlertsEnabled()) return false;
 
   try {
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("SW timeout")), 1500)),
+    ]);
     await reg.showNotification(options.title, {
       body: options.body,
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
       tag: options.tag || "splitmate-notification",
+      renotify: true,
+      vibrate: [200, 100, 200],
       data: { url: options.url || "/group" },
-    });
+    } as NotificationOptions);
     return true;
   } catch {
     try {
