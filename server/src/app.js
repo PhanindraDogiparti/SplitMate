@@ -35,12 +35,16 @@ const isLocalLanOrigin = (origin) =>
     origin,
   );
 
+const isSplitMateVercelOrigin = (origin) =>
+  /^https:\/\/split-mate(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
+
 const corsOptions = {
   origin(origin, callback) {
     if (!origin) return callback(null, true);
     const normalized = normalizeOrigin(origin);
     if (
       allowedOrigins.includes(normalized) ||
+      isSplitMateVercelOrigin(normalized) ||
       (config.nodeEnv !== 'production' && isLocalLanOrigin(normalized))
     ) {
       return callback(null, true);

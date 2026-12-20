@@ -20,14 +20,26 @@ async function getFriendsForUser(userEmail) {
     };
   }
 
-  const groupsResult = await db.execute({
-    sql: `SELECT g.id, g.name, g.currency
-      FROM groups g
-      JOIN group_members gm ON gm.group_id = g.id
-      WHERE lower(gm.email) = lower(?)
-      ORDER BY g.name`,
-    args: [normalizedUserEmail],
-  });
+  const [groupsResult, membersResult] = await Promise.all([
+    db.execute({
+      sql: `SELECT g.id, g.name, g.currency
+        FROM groups g
+        JOIN group_members gm ON gm.group_id = g.id
+        WHERE lower(gm.email) = lower(?)
+        ORDER BY g.name`,
+      args: [normalizedUserEmail],
+    }),
+    db.execute({
+      sql: `SELECT m.id, m.group_id, m.name, m.email, m.upi_id, m.role, m.net_balance_minor
+        FROM group_members m
+        WHERE EXISTS (
+          SELECT 1 FROM group_members mine
+          WHERE mine.group_id = m.group_id AND lower(mine.email) = lower(?)
+        )
+        ORDER BY m.group_id, m.created_at, m.name`,
+      args: [normalizedUserEmail],
+    }),
+  ]);
 
   if (groupsResult.rows.length === 0) {
     return {
@@ -39,17 +51,6 @@ async function getFriendsForUser(userEmail) {
       },
     };
   }
-
-  const membersResult = await db.execute({
-    sql: `SELECT m.id, m.group_id, m.name, m.email, m.upi_id, m.role, m.net_balance_minor
-      FROM group_members m
-      WHERE EXISTS (
-        SELECT 1 FROM group_members mine
-        WHERE mine.group_id = m.group_id AND lower(mine.email) = lower(?)
-      )
-      ORDER BY m.group_id, m.created_at, m.name`,
-    args: [normalizedUserEmail],
-  });
 
   const membersByGroup = new Map();
   for (const member of membersResult.rows) {

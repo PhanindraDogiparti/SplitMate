@@ -94,11 +94,40 @@ function getCurrentUserEmail(): string {
   }
 }
 
+const FRIENDS_CACHE_KEY = "splitmate_friends_cache_v1";
+
+function readFriendsCache(): {
+  friends: FriendItem[];
+  groupTransfers: FriendToFriendTransfer[];
+  groupSummaries: Record<string, GroupSummarySnapshot>;
+} | null {
+  try {
+    const raw = localStorage.getItem(FRIENDS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.friends)) {
+      return {
+        friends: parsed.friends,
+        groupTransfers: Array.isArray(parsed.groupTransfers) ? parsed.groupTransfers : [],
+        groupSummaries: parsed.groupSummaries && typeof parsed.groupSummaries === "object" ? parsed.groupSummaries : {},
+      };
+    }
+  } catch {
+    // ignore cache parse errors
+  }
+  return null;
+}
+
 export default function FriendsPage() {
-  const [friends, setFriends] = useState<FriendItem[]>([]);
-  const [groupTransfers, setGroupTransfers] = useState<FriendToFriendTransfer[]>([]);
-  const [groupSummaries, setGroupSummaries] = useState<Record<string, GroupSummarySnapshot>>({});
-  const [loading, setLoading] = useState(true);
+  const initialCache = useMemo(() => readFriendsCache(), []);
+  const [friends, setFriends] = useState<FriendItem[]>(() => initialCache?.friends ?? []);
+  const [groupTransfers, setGroupTransfers] = useState<FriendToFriendTransfer[]>(
+    () => initialCache?.groupTransfers ?? [],
+  );
+  const [groupSummaries, setGroupSummaries] = useState<Record<string, GroupSummarySnapshot>>(
+    () => initialCache?.groupSummaries ?? {},
+  );
+  const [loading, setLoading] = useState(() => !initialCache);
   const [error, setError] = useState<string | null>(null);
 
   // UI & Filter States
@@ -312,20 +341,34 @@ export default function FriendsPage() {
       setFriends(list);
       setGroupTransfers(computedTransfers);
       setGroupSummaries(summariesMap);
+      try {
+        localStorage.setItem(
+          FRIENDS_CACHE_KEY,
+          JSON.stringify({
+            friends: list,
+            groupTransfers: computedTransfers,
+            groupSummaries: summariesMap,
+          }),
+        );
+      } catch {
+        // ignore storage quota errors
+      }
       setQuickSplit((prev) => ({
         ...prev,
         friendEmail: prev.friendEmail || (list[0]?.email ?? ""),
       }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load friends and balances.");
+      if (!silent) {
+        setError(err instanceof Error ? err.message : "Failed to load friends and balances.");
+      }
     } finally {
       if (!silent) setLoading(false);
     }
   }, []);
 
-  // Initial fetch (runs strictly once on mount) + auto-refresh listeners
+  // Initial fetch (instant if cached) + auto-refresh listeners
   useEffect(() => {
-    void fetchAllData(false);
+    void fetchAllData(Boolean(initialCache));
 
     const handleRefresh = () => void fetchAllData(true);
     window.addEventListener("splitmate:notifications-refresh", handleRefresh);

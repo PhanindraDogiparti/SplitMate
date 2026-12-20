@@ -110,51 +110,52 @@ async function createGroup({ name, description, type, customTypeLabel, currency,
 async function getGroups(userEmail) {
   const db = getClient();
 
-  const result = await db.execute({
-    sql: `SELECT g.*,
-      COUNT(m.id) AS member_count,
-      COALESCE((
-        SELECT SUM(e.amount_minor)
-        FROM expenses e
-        WHERE e.group_id = g.id
-      ), 0) AS total_spend_minor,
-      COALESCE((
-        SELECT SUM(s.amount_minor)
-        FROM expense_splits s
-        JOIN expenses e ON e.id = s.expense_id
-        JOIN group_members split_member ON split_member.id = s.member_id
-        WHERE e.group_id = g.id AND lower(split_member.email) = lower(?)
-      ), 0) AS my_share_minor,
-      COALESCE((
-        SELECT mine.net_balance_minor
-        FROM group_members mine
+  const [result, membersResult] = await Promise.all([
+    db.execute({
+      sql: `SELECT g.*,
+        COUNT(m.id) AS member_count,
+        COALESCE((
+          SELECT SUM(e.amount_minor)
+          FROM expenses e
+          WHERE e.group_id = g.id
+        ), 0) AS total_spend_minor,
+        COALESCE((
+          SELECT SUM(s.amount_minor)
+          FROM expense_splits s
+          JOIN expenses e ON e.id = s.expense_id
+          JOIN group_members split_member ON split_member.id = s.member_id
+          WHERE e.group_id = g.id AND lower(split_member.email) = lower(?)
+        ), 0) AS my_share_minor,
+        COALESCE((
+          SELECT mine.net_balance_minor
+          FROM group_members mine
+          WHERE mine.group_id = g.id AND lower(mine.email) = lower(?)
+        ), 0) AS my_net_balance_minor
+      FROM groups g
+      LEFT JOIN group_members m ON m.group_id = g.id
+      WHERE EXISTS (
+        SELECT 1 FROM group_members mine
         WHERE mine.group_id = g.id AND lower(mine.email) = lower(?)
-      ), 0) AS my_net_balance_minor
-    FROM groups g
-    LEFT JOIN group_members m ON m.group_id = g.id
-    WHERE EXISTS (
-      SELECT 1 FROM group_members mine
-      WHERE mine.group_id = g.id AND lower(mine.email) = lower(?)
-    )
-    GROUP BY g.id
-    ORDER BY g.created_at DESC`,
-    args: [userEmail, userEmail, userEmail],
-  });
+      )
+      GROUP BY g.id
+      ORDER BY g.created_at DESC`,
+      args: [userEmail, userEmail, userEmail],
+    }),
+    db.execute({
+      sql: `SELECT m.*
+        FROM group_members m
+        WHERE EXISTS (
+          SELECT 1 FROM group_members mine
+          WHERE mine.group_id = m.group_id AND lower(mine.email) = lower(?)
+        )
+        ORDER BY m.group_id, m.created_at, m.name`,
+      args: [userEmail],
+    }),
+  ]);
 
   if (result.rows.length === 0) {
     return [];
   }
-
-  const membersResult = await db.execute({
-    sql: `SELECT m.*
-      FROM group_members m
-      WHERE EXISTS (
-        SELECT 1 FROM group_members mine
-        WHERE mine.group_id = m.group_id AND lower(mine.email) = lower(?)
-      )
-      ORDER BY m.group_id, m.created_at, m.name`,
-    args: [userEmail],
-  });
   const membersByGroup = new Map();
   for (const member of membersResult.rows) {
     const members = membersByGroup.get(member.group_id) || [];
