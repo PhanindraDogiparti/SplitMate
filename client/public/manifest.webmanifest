@@ -2,12 +2,13 @@
   "name": "SplitMate — Shared Expenses & Bill Splitting",
   "short_name": "SplitMate",
   "description": "Split bills, track group expenses, and settle up with UPI effortlessly — even offline.",
-  "start_url": "/group",
+  "id": "/",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#09080f",
-  "theme_color": "#6d28d9",
+  "background_color": "#f8f7f4",
+  "theme_color": "#0f2924",
   "categories": ["finance", "productivity", "utilities"],
   "icons": [
     {

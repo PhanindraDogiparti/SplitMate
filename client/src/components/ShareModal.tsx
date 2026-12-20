@@ -61,7 +61,7 @@ function ShareModal({
         {/* Header */}
         <header className="flex items-center justify-between gap-3 border-b border-slate-100 p-4 sm:p-5 dark:border-zinc-800">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#e6f7f1] text-emerald-700 dark:bg-indigo-950/70 dark:text-indigo-400">
               <Share2 className="h-5 w-5" />
             </span>
             <div className="min-w-0">
@@ -94,7 +94,7 @@ function ShareModal({
             <strong className="font-semibold text-slate-700 dark:text-zinc-200">
               {groupId}
             </strong>{" "}
-            <span className="font-medium text-indigo-600 dark:text-indigo-400">
+            <span className="font-medium text-emerald-700 dark:text-indigo-400">
               (valid for 24 hours)
             </span>
             .
@@ -134,7 +134,7 @@ function ShareModal({
           <button
             type="button"
             onClick={() => setShowQr((prev) => !prev)}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100/70 sm:text-sm dark:border-indigo-800/60 dark:bg-indigo-950/50 dark:text-indigo-300 cursor-pointer"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-[#e6f7f1]/60 px-4 text-xs font-bold text-[#0f2924] transition hover:bg-[#e6f7f1]/70 sm:text-sm dark:border-indigo-800/60 dark:bg-indigo-950/50 dark:text-indigo-300 cursor-pointer"
           >
             <QrCode className="h-4 w-4" />
             <span>{showQr ? "Hide QR Code" : "Show QR Code"}</span>
@@ -168,7 +168,7 @@ function ShareModal({
             <button
               type="button"
               onClick={handleCopyLink}
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700 sm:text-sm cursor-pointer"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 px-4 text-xs font-bold text-white shadow-md shadow-indigo-600/20 transition hover:brightness-110 sm:text-sm cursor-pointer"
             >
               {copiedLink ? (
                 <>

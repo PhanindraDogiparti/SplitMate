@@ -252,6 +252,7 @@ export default function AppLayout({
 
   useEffect(() => {
     setNotificationsOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [location.pathname]);
 
   useEffect(() => {
@@ -341,26 +342,34 @@ export default function AppLayout({
   ];
 
   const showFloatingAddExpense =
-    location.pathname !== "/expenses" && !location.pathname.startsWith("/groups/");
+    location.pathname === "/group" ||
+    location.pathname === "/friends" ||
+    location.pathname === "/transactions";
 
   return (
-    <div className="min-h-dvh w-full bg-white pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-slate-900 lg:bg-slate-50/60 lg:pb-0 dark:bg-zinc-950 dark:text-zinc-100">
+    <div
+      className={`min-h-dvh w-full bg-[#f8f7f4] text-[#0f2924] lg:pb-0 dark:bg-zinc-950 dark:text-zinc-100 ${
+        showFloatingAddExpense
+          ? "pb-[calc(9.5rem+env(safe-area-inset-bottom))]"
+          : "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
+      }`}
+    >
       <div className="flex min-h-dvh w-full">
         {/* DESKTOP SIDEBAR */}
         <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col justify-between border-r border-slate-200/80 bg-white p-4 lg:flex dark:border-zinc-800 dark:bg-zinc-950">
           <div>
             <Link to="/group" className="flex items-center gap-2.5 px-1.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-700 text-white">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0f2924] text-white dark:bg-emerald-500 dark:text-zinc-950">
                 <Wallet className="h-5 w-5" />
               </div>
-              <span className="font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-                Split<span className="text-purple-700 dark:text-purple-400">Mate</span>
+              <span className="font-display text-lg font-extrabold tracking-tight text-[#0f2924] dark:text-white">
+                Split<span className="text-emerald-600 dark:text-emerald-400">Mate</span>
               </span>
             </Link>
 
             <Link
               to="/expenses"
-              className="mt-5 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-purple-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-purple-800"
+              className="mt-5 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#0f2924] px-4 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 dark:bg-emerald-500 dark:text-zinc-950"
             >
               <Plus className="h-4 w-4" />
               Add expense
@@ -381,7 +390,7 @@ export default function AppLayout({
                     to={item.to}
                     className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
                       isActive
-                        ? "bg-purple-50 font-semibold text-purple-700 dark:bg-purple-950/60 dark:text-purple-300"
+                        ? "bg-[#e6f7f1] font-semibold text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300"
                         : "font-medium text-slate-600 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-900"
                     }`}
                   >
@@ -396,7 +405,7 @@ export default function AppLayout({
               <button
                 type="button"
                 onClick={() => void promptInstall()}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-3 py-2 text-xs font-bold text-purple-700 transition hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300 cursor-pointer"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-[#e6f7f1] px-3 py-2 text-xs font-bold text-[#0f2924] transition hover:brightness-95 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
                 Install App
@@ -409,7 +418,7 @@ export default function AppLayout({
               to="/profile"
               className="flex items-center gap-2.5 rounded-xl p-2 transition hover:bg-slate-50 dark:hover:bg-zinc-900"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-purple-700 text-xs font-bold text-white">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0f2924] text-xs font-bold text-white dark:bg-emerald-500 dark:text-zinc-950">
                 {initials || "U"}
               </div>
               <div className="min-w-0 flex-1">
@@ -435,18 +444,18 @@ export default function AppLayout({
 
         {/* MAIN CONTENT AREA */}
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* CLEAN MOBILE-APP TOP BAR */}
+          {/* CLEAN EDITORIAL MOBILE-APP TOP BAR */}
           <header
-            className={`sticky top-0 z-30 bg-gradient-to-br from-purple-700 via-purple-800 to-indigo-900 text-white shadow-sm lg:bg-none lg:bg-white/95 lg:text-slate-900 lg:shadow-none lg:backdrop-blur-md lg:border-b lg:border-slate-100 lg:dark:bg-zinc-950/95 lg:dark:border-zinc-800/80 lg:dark:text-white ${
+            className={`sticky top-0 z-30 bg-[#f8f7f4]/95 text-[#0f2924] backdrop-blur-md lg:border-b lg:border-slate-200/70 lg:bg-white/95 dark:bg-zinc-950/95 dark:text-white lg:dark:border-zinc-800/80 ${
               hideMobileHeader ? "hidden lg:block" : ""
             }`}
           >
-            <div className="mx-auto flex h-13 w-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+            <div className="mx-auto flex h-13 w-full max-w-7xl items-center justify-between gap-2 px-3.5 sm:px-6">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white backdrop-blur-xs lg:hidden">
+                <span className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-[#0f2924] text-white lg:hidden dark:bg-emerald-500/20 dark:text-emerald-300">
                   <FolderKanban className="h-3.5 w-3.5" />
                 </span>
-                <h1 className="truncate font-display text-base font-extrabold tracking-tight text-white sm:text-lg lg:font-bold lg:text-slate-900 lg:dark:text-white">
+                <h1 className="truncate font-display text-lg font-extrabold tracking-tight text-[#0f2924] dark:text-white">
                   {title}
                 </h1>
                 {!isOnline && (
@@ -465,7 +474,7 @@ export default function AppLayout({
                     type="button"
                     onClick={() => void promptInstall()}
                     title="Install SplitMate"
-                    className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:hidden cursor-pointer"
+                    className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 lg:hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
                   >
                     <Download className="h-4 w-4" />
                   </button>
@@ -475,10 +484,10 @@ export default function AppLayout({
                   type="button"
                   onClick={() => setDarkMode(!darkMode)}
                   aria-label="Toggle theme"
-                  className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-600 lg:hover:bg-slate-100 lg:dark:text-zinc-300 lg:dark:hover:bg-zinc-800 cursor-pointer"
+                  className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 lg:h-9 lg:w-9 lg:border-0 lg:bg-transparent lg:shadow-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 lg:dark:bg-transparent lg:dark:hover:bg-zinc-800 cursor-pointer"
                 >
                   {darkMode ? (
-                    <Sun className="h-4 w-4 text-amber-300 lg:h-4.5 lg:w-4.5 lg:text-amber-400" />
+                    <Sun className="h-4 w-4 text-amber-400 lg:h-4.5 lg:w-4.5" />
                   ) : (
                     <Moon className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
                   )}
@@ -489,11 +498,11 @@ export default function AppLayout({
                     type="button"
                     onClick={toggleNotifications}
                     aria-label="Notifications"
-                    className="relative flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-600 lg:hover:bg-slate-100 lg:dark:text-zinc-300 lg:dark:hover:bg-zinc-800 cursor-pointer"
+                    className="relative flex h-8.5 w-8.5 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 lg:h-9 lg:w-9 lg:border-0 lg:bg-transparent lg:shadow-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 lg:dark:bg-transparent lg:dark:hover:bg-zinc-800 cursor-pointer"
                   >
                     <Bell className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
                     {unreadNotificationCount > 0 && (
-                      <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-purple-800 lg:bg-purple-600 lg:ring-white lg:dark:ring-zinc-950" />
+                      <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-zinc-900" />
                     )}
                   </button>
 
@@ -520,7 +529,7 @@ export default function AppLayout({
                                   markNotificationsRead();
                                   setNotificationsOpen(false);
                                 }}
-                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-purple-700 hover:bg-purple-50 dark:text-purple-400 cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#0f2924] hover:bg-[#e6f7f1] dark:text-emerald-400 cursor-pointer"
                               >
                                 <Check className="h-3.5 w-3.5" />
                                 Mark read
@@ -538,14 +547,14 @@ export default function AppLayout({
 
                         <div className="overflow-y-auto">
                           {pushPermission === "default" && (
-                            <div className="flex items-center justify-between gap-2 border-b border-purple-100 bg-purple-50/80 px-3.5 py-2.5 dark:border-purple-900/40 dark:bg-purple-950/30">
-                              <span className="text-[11px] font-semibold text-purple-800 dark:text-purple-200">
+                            <div className="flex items-center justify-between gap-2 border-b border-emerald-100 bg-[#e6f7f1] px-3.5 py-2.5 dark:border-emerald-900/40 dark:bg-emerald-950/30">
+                              <span className="text-[11px] font-semibold text-[#0f2924] dark:text-emerald-200">
                                 Get alerts in your mobile status bar
                               </span>
                               <button
                                 type="button"
                                 onClick={() => void requestPushPermission().then((perm) => setPushPermission(perm))}
-                                className="shrink-0 rounded-full bg-purple-700 px-3 py-1 text-[11px] font-bold text-white hover:bg-purple-800 cursor-pointer"
+                                className="shrink-0 rounded-full bg-[#0f2924] px-3 py-1 text-[11px] font-bold text-white hover:brightness-110 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
                               >
                                 Enable
                               </button>
@@ -584,14 +593,14 @@ export default function AppLayout({
                                     setNotificationsOpen(false);
                                   }}
                                   className={`flex gap-3 border-b border-slate-100 p-3 transition hover:bg-slate-50 dark:border-zinc-800 dark:hover:bg-zinc-800/60 ${
-                                    isUnread ? "bg-purple-50/50 dark:bg-purple-950/20" : ""
+                                    isUnread ? "bg-[#e6f7f1]/60 dark:bg-emerald-950/25" : ""
                                   }`}
                                 >
                                   <span
                                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
                                       isDeleted
                                         ? "bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400"
-                                        : "bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-400"
+                                        : "bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300"
                                     }`}
                                   >
                                     <Icon className="h-4 w-4" />
@@ -608,7 +617,7 @@ export default function AppLayout({
                                     <span className="block truncate text-xs text-slate-600 dark:text-zinc-300">
                                       {notification.message} · {notification.groupName}
                                     </span>
-                                    <span className="text-[11px] font-semibold tabular-nums text-purple-700 dark:text-purple-400">
+                                    <span className="text-[11px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                                       {formatNotificationAmount(
                                         notification.amount,
                                         notification.currency,
@@ -637,7 +646,7 @@ export default function AppLayout({
                 </div>
               )}
               {updateAvailable && (
-                <div className="mt-1.5 flex items-center justify-between rounded-xl bg-purple-50 px-3 py-2 text-xs font-medium text-purple-900 dark:bg-purple-950/50 dark:text-purple-200">
+                <div className="mt-1.5 flex items-center justify-between rounded-xl bg-[#e6f7f1] px-3 py-2 text-xs font-medium text-[#0f2924] dark:bg-emerald-950/50 dark:text-emerald-200">
                   <span className="flex items-center gap-2">
                     <RefreshCw className="h-3.5 w-3.5 shrink-0" />
                     Update ready
@@ -645,7 +654,7 @@ export default function AppLayout({
                   <button
                     type="button"
                     onClick={applyUpdate}
-                    className="rounded-lg bg-purple-700 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+                    className="rounded-lg bg-[#0f2924] px-2.5 py-1 text-[11px] font-bold text-white dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
                   >
                     Refresh
                   </button>
@@ -679,34 +688,28 @@ export default function AppLayout({
       {showFloatingAddExpense && (
         <Link
           to="/expenses"
-          className="animate-pop-in fixed right-4 bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-30 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-purple-700 to-indigo-700 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-purple-700/35 transition hover:brightness-110 active:scale-95 lg:hidden"
+          className="animate-pop-in fixed right-4 bottom-[calc(5.2rem+env(safe-area-inset-bottom))] z-30 inline-flex items-center gap-2 rounded-full bg-[#0f2924] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-[#0f2924]/25 transition hover:brightness-110 active:scale-95 lg:hidden dark:bg-emerald-500 dark:text-zinc-950"
         >
-          <Receipt className="h-4 w-4" />
+          <Plus className="h-4 w-4" />
           <span>Add expense</span>
         </Link>
       )}
 
-      {/* CLEAN 4-TAB MOBILE BOTTOM NAVIGATION (FROSTED + ANIMATED) */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-slate-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden dark:border-zinc-800/80 dark:bg-zinc-950/90">
+      {/* FLOATING PILL 4-TAB MOBILE BOTTOM NAVIGATION (MATCHING REFERENCE) */}
+      <nav className="fixed right-3 left-3 bottom-[max(0.65rem,env(safe-area-inset-bottom))] z-40 flex h-15 items-center justify-around rounded-full border border-slate-200/80 bg-white/95 px-2 shadow-xl shadow-slate-900/5 backdrop-blur-lg lg:hidden dark:border-zinc-800 dark:bg-zinc-900/95">
         <NavLink
           to="/group"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold transition active:scale-90 ${
+            `flex flex-col items-center gap-0.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition active:scale-90 ${
               isActive
-                ? "text-purple-700 dark:text-purple-400"
+                ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300"
                 : "text-slate-500 dark:text-zinc-400"
             }`
           }
         >
-          {({ isActive }) => (
+          {() => (
             <>
-              <span
-                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                  isActive ? "bg-purple-100 dark:bg-purple-950/70" : ""
-                }`}
-              >
-                <Users className="h-4.5 w-4.5" />
-              </span>
+              <Users className="h-4.5 w-4.5" />
               <span>Groups</span>
             </>
           )}
@@ -715,22 +718,16 @@ export default function AppLayout({
         <NavLink
           to="/friends"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold transition active:scale-90 ${
+            `flex flex-col items-center gap-0.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition active:scale-90 ${
               isActive
-                ? "text-purple-700 dark:text-purple-400"
+                ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300"
                 : "text-slate-500 dark:text-zinc-400"
             }`
           }
         >
-          {({ isActive }) => (
+          {() => (
             <>
-              <span
-                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                  isActive ? "bg-purple-100 dark:bg-purple-950/70" : ""
-                }`}
-              >
-                <User className="h-4.5 w-4.5" />
-              </span>
+              <User className="h-4.5 w-4.5" />
               <span>Friends</span>
             </>
           )}
@@ -739,23 +736,19 @@ export default function AppLayout({
         <NavLink
           to="/transactions"
           className={({ isActive }) =>
-            `relative flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold transition active:scale-90 ${
+            `relative flex flex-col items-center gap-0.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition active:scale-90 ${
               isActive
-                ? "text-purple-700 dark:text-purple-400"
+                ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300"
                 : "text-slate-500 dark:text-zinc-400"
             }`
           }
         >
-          {({ isActive }) => (
+          {() => (
             <>
-              <span
-                className={`relative flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                  isActive ? "bg-purple-100 dark:bg-purple-950/70" : ""
-                }`}
-              >
+              <span className="relative">
                 <Activity className="h-4.5 w-4.5" />
                 {unreadNotificationCount > 0 && (
-                  <span className="absolute top-1 right-2.5 h-2 w-2 rounded-full bg-purple-600" />
+                  <span className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-emerald-500" />
                 )}
               </span>
               <span>Activity</span>
@@ -766,23 +759,17 @@ export default function AppLayout({
         <NavLink
           to="/profile"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold transition active:scale-90 ${
+            `flex flex-col items-center gap-0.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition active:scale-90 ${
               isActive
-                ? "text-purple-700 dark:text-purple-400"
+                ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300"
                 : "text-slate-500 dark:text-zinc-400"
             }`
           }
         >
-          {({ isActive }) => (
+          {() => (
             <>
-              <span
-                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                  isActive ? "bg-purple-100 dark:bg-purple-950/70" : ""
-                }`}
-              >
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-purple-700 text-[10px] font-bold text-white">
-                  {initials ? initials[0] : "A"}
-                </span>
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0f2924] text-[10px] font-bold text-white dark:bg-emerald-500 dark:text-zinc-950">
+                {initials ? initials[0] : "A"}
               </span>
               <span>Account</span>
             </>

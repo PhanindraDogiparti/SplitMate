@@ -1,14 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   ArrowLeft,
   Banknote,
   BedDouble,
   Calendar,
+  Camera,
   Car,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   CreditCard,
   Divide,
   FileText,
@@ -19,15 +22,18 @@ import {
   Percent,
   PieChart,
   Receipt,
+  Repeat,
   Scale,
   ShoppingBag,
   SlidersHorizontal,
   Smartphone,
   Tag,
   UserCheck,
+  UserPlus,
   Users,
   Utensils,
   Wallet,
+  X,
   Zap,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout";
@@ -134,8 +140,12 @@ function normalizeMembers(rawMembers: unknown): MemberOption[] {
 
 export default function Expenses() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const initialGroupId = searchParams.get("groupId") || "";
+  const editExpenseId = searchParams.get("editExpenseId") || "";
+  const isEditing = Boolean(editExpenseId);
+  const hydratedEditRef = useRef<string>("");
 
   const [groups, setGroups] = useState<GroupOption[]>([]);
   const [groupId, setGroupId] = useState(initialGroupId);
@@ -152,6 +162,19 @@ export default function Expenses() {
   );
   const [paymentMethod, setPaymentMethod] = useState("UPI");
   const [paidById, setPaidById] = useState("");
+  const [notes, setNotes] = useState("");
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [receiptPhoto, setReceiptPhoto] = useState<string | null>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarView, setCalendarView] = useState<"DAYS" | "MONTHS" | "YEARS">("DAYS");
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [addMemberOpen, setAddMemberOpen] = useState(false);
+  const [newMemberEmail, setNewMemberEmail] = useState("");
+  const [addingMember, setAddingMember] = useState(false);
+  const [addMemberError, setAddMemberError] = useState<string | null>(null);
 
   // Split mode & secondary split-table screen toggle
   const [showSplitTable, setShowSplitTable] = useState(false);
@@ -202,10 +225,11 @@ export default function Expenses() {
     [groups, groupId],
   );
 
-  // Reset member defaults whenever group changes
+  // Reset member defaults whenever group changes (unless prefilled for edit)
   useEffect(() => {
     const members = selectedGroup.members;
     if (members.length === 0) return;
+    if (isEditing && hydratedEditRef.current === editExpenseId) return;
 
     const currentUser = members.find((m) => m.name.toLowerCase() === "you") || members[0];
     setPaidById(currentUser.id);
@@ -223,7 +247,113 @@ export default function Expenses() {
     setSharesMap(nextShares);
     setPercentMap(nextPct);
     setExactMap(nextExact);
-  }, [selectedGroup]);
+  }, [selectedGroup, isEditing, editExpenseId]);
+
+  // Hydrate form when editing an existing expense
+  useEffect(() => {
+    if (!isEditing || !selectedGroup.id || selectedGroup.members.length === 0) return;
+    if (hydratedEditRef.current === editExpenseId) return;
+
+    const members = selectedGroup.members;
+    const stateObj = (location.state ?? {}) as { editExpense?: Record<string, unknown> };
+
+    function applyExpenseToForm(exp: Record<string, unknown>) {
+      hydratedEditRef.current = editExpenseId;
+      setTitle(String(exp.title ?? ""));
+      const total = Number(exp.totalAmount ?? exp.amount ?? 0);
+      setAmountInput(total > 0 ? total.toFixed(2) : "");
+      setCategory(String(exp.category ?? "Food"));
+      setPaymentMethod(String(exp.paymentMethod ?? "UPI").toUpperCase());
+
+      const rawDate = String(exp.date ?? exp.expenseDate ?? exp.createdAt ?? "");
+      const parsedDate = new Date(rawDate);
+      if (!Number.isNaN(parsedDate.getTime())) {
+        setExpenseDate(parsedDate.toISOString().split("T")[0]);
+      }
+
+      const rawNotes = String(exp.notes ?? "");
+      if (rawNotes.includes("[Recurring Monthly]")) {
+        setIsRecurring(true);
+        setNotes(rawNotes.replace("[Recurring Monthly]", "").trim());
+      } else {
+        setIsRecurring(false);
+        setNotes(rawNotes);
+      }
+
+      const payersArr = Array.isArray(exp.payers) ? (exp.payers as Array<Record<string, unknown>>) : [];
+      const resolvedPaidBy = String(exp.paidById ?? exp.paidByMemberId ?? payersArr[0]?.memberId ?? "");
+      if (resolvedPaidBy && members.some((m) => m.id === resolvedPaidBy)) {
+        setPaidById(resolvedPaidBy);
+      }
+
+      const rawSplitType = String(exp.splitType ?? "EQUAL").toUpperCase();
+      const method: SplitMethod =
+        rawSplitType === "EXACT" || rawSplitType === "PERCENTAGE" || rawSplitType === "SHARES"
+          ? rawSplitType
+          : "EQUAL";
+      setSplitMethod(method);
+
+      const splitsArr = Array.isArray(exp.splits) ? (exp.splits as Array<Record<string, unknown>>) : [];
+      if (splitsArr.length > 0) {
+        const activeSplitIds = splitsArr
+          .filter((s) => Number(s.amount ?? 0) > 0.001)
+          .map((s) => String(s.memberId ?? s.id ?? ""))
+          .filter((id) => members.some((m) => m.id === id));
+        if (activeSplitIds.length > 0) {
+          setSelectedIds(activeSplitIds);
+        }
+
+        const nextExact: Record<string, string> = {};
+        const nextPct: Record<string, string> = {};
+        const nextShares: Record<string, string> = {};
+        members.forEach((m) => {
+          const found = splitsArr.find((s) => String(s.memberId ?? s.id ?? "") === m.id);
+          const amt = Number(found?.amount ?? 0);
+          nextExact[m.id] = amt > 0 ? amt.toFixed(2) : "";
+          nextPct[m.id] = total > 0 ? ((amt / total) * 100).toFixed(2) : "0";
+          nextShares[m.id] = amt > 0 ? "1" : "0";
+        });
+        setExactMap(nextExact);
+        setPercentMap(nextPct);
+        setSharesMap(nextShares);
+      }
+    }
+
+    if (stateObj.editExpense && String(stateObj.editExpense.id ?? "") === editExpenseId) {
+      applyExpenseToForm(stateObj.editExpense);
+      return;
+    }
+
+    let cancelled = false;
+    async function loadExpense() {
+      try {
+        const res = await fetch(
+          `${API_BASE_URL}/api/v1/groups/${encodeURIComponent(selectedGroup.id)}`,
+          { headers: getAuthHeaders() },
+        );
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok || cancelled) return;
+        const rawGroup = (payload.data ?? payload.group ?? payload) as Record<string, unknown>;
+        const rawExpenses = Array.isArray(rawGroup.expenses) ? rawGroup.expenses : [];
+        const match = rawExpenses.find(
+          (e: Record<string, unknown>) => String(e.id ?? e._id ?? "") === editExpenseId,
+        ) as Record<string, unknown> | undefined;
+        if (match && !cancelled) {
+          applyExpenseToForm(match);
+        }
+      } catch {
+        // ignore
+      }
+    }
+    void loadExpense();
+    return () => {
+      cancelled = true;
+    };
+  }, [isEditing, editExpenseId, selectedGroup, location.state]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [showSplitTable]);
 
   const totalPaise = useMemo(() => {
     const n = parseFloat(amountInput);
@@ -236,7 +366,7 @@ export default function Expenses() {
     if (members.length === 0 || totalPaise <= 0) {
       return {
         isValid: false,
-        hint: totalPaise <= 0 ? "Enter an amount above â‚¹0" : "No members in group",
+        hint: totalPaise <= 0 ? "Enter an amount above ₹0" : "No members in group",
         rows: members.map((m) => ({ ...m, owed: 0 })),
       };
     }
@@ -351,8 +481,12 @@ export default function Expenses() {
     setSubmitting(true);
     setErrorMessage(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/groups/${selectedGroup.id}/expenses`, {
-        method: "POST",
+      const finalNotes = [notes.trim(), isRecurring ? "[Recurring Monthly]" : ""].filter(Boolean).join(" ");
+      const endpoint = isEditing
+        ? `${API_BASE_URL}/api/v1/groups/${encodeURIComponent(selectedGroup.id)}/expenses/${encodeURIComponent(editExpenseId)}`
+        : `${API_BASE_URL}/api/v1/groups/${encodeURIComponent(selectedGroup.id)}/expenses`;
+      const res = await fetch(endpoint, {
+        method: isEditing ? "PATCH" : "POST",
         headers: getAuthHeaders(),
         body: JSON.stringify({
           title: title.trim(),
@@ -360,6 +494,7 @@ export default function Expenses() {
           category,
           paymentMethod,
           date: expenseDate,
+          ...(finalNotes ? { notes: finalNotes } : {}),
           splitType: splitMethod,
           paidByMemberId: paidById,
           splits: splitCheck.rows.map((r) => ({ memberId: r.id, amount: r.owed })),
@@ -368,14 +503,103 @@ export default function Expenses() {
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.message || "Failed to save expense.");
 
+      const createdId = String(payload?.data?.id ?? payload?.expense?.id ?? payload?.id ?? "");
+      if (!isEditing && createdId && receiptPhoto) {
+        try {
+          localStorage.setItem(`splitmate_receipt_${createdId}`, receiptPhoto);
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+
       window.dispatchEvent(new Event("splitmate:expenses-updated"));
       window.dispatchEvent(new Event("splitmate:notifications-refresh"));
-      navigate(`/groups/${selectedGroup.id}`);
+      if (isEditing) {
+        navigate(`/expenses/${encodeURIComponent(editExpenseId)}?groupId=${encodeURIComponent(selectedGroup.id)}`);
+      } else {
+        navigate(`/groups/${selectedGroup.id}`);
+      }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Failed to save expense.");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleInstantAddMember(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanEmail = newMemberEmail.trim().toLowerCase();
+    if (!cleanEmail || !selectedGroup || addingMember) return;
+    setAddingMember(true);
+    setAddMemberError(null);
+    try {
+      const res = await fetch(
+        `${API_BASE_URL}/api/v1/groups/${encodeURIComponent(selectedGroup.id)}/members`,
+        {
+          method: "POST",
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ email: cleanEmail }),
+        },
+      );
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(payload?.message || payload?.error?.message || "User is not registered on SplitMate.");
+      }
+      const updatedGroup = (payload?.data ?? payload?.group ?? payload) as Record<string, unknown>;
+      const updatedMembers = normalizeMembers(updatedGroup.members);
+      if (updatedMembers.length > 0) {
+        setGroups((prev) =>
+          prev.map((g) => (g.id === selectedGroup.id ? { ...g, members: updatedMembers } : g)),
+        );
+        setSelectedIds(updatedMembers.map((m) => m.id));
+      }
+      setNewMemberEmail("");
+      setAddMemberOpen(false);
+    } catch (err) {
+      setAddMemberError(err instanceof Error ? err.message : "Could not add member.");
+    } finally {
+      setAddingMember(false);
+    }
+  }
+
+  function handleExactChange(memberId: string, rawVal: string) {
+    const clean = sanitizeDecimal(rawVal);
+    const others = selectedGroup.members.filter((m) => m.id !== memberId);
+    if (others.length === 0 || totalPaise <= 0) {
+      setExactMap((prev) => ({ ...prev, [memberId]: clean }));
+      return;
+    }
+    const enteredPaise = Math.min(totalPaise, Math.round((parseFloat(clean) || 0) * 100));
+    const remainingPaise = Math.max(0, totalPaise - enteredPaise);
+    const base = Math.floor(remainingPaise / others.length);
+    let rem = remainingPaise % others.length;
+    const next: Record<string, string> = { [memberId]: clean };
+    others.forEach((m) => {
+      const share = base + (rem > 0 ? 1 : 0);
+      if (rem > 0) rem -= 1;
+      next[m.id] = (share / 100).toFixed(2);
+    });
+    setExactMap(next);
+  }
+
+  function handlePercentChange(memberId: string, rawVal: string) {
+    const clean = sanitizeDecimal(rawVal);
+    const others = selectedGroup.members.filter((m) => m.id !== memberId);
+    if (others.length === 0) {
+      setPercentMap((prev) => ({ ...prev, [memberId]: clean }));
+      return;
+    }
+    const enteredBps = Math.min(10000, Math.round((parseFloat(clean) || 0) * 100));
+    const remainingBps = Math.max(0, 10000 - enteredBps);
+    const base = Math.floor(remainingBps / others.length);
+    let rem = remainingBps % others.length;
+    const next: Record<string, string> = { [memberId]: clean };
+    others.forEach((m) => {
+      const bps = base + (rem > 0 ? 1 : 0);
+      if (rem > 0) rem -= 1;
+      next[m.id] = (bps / 100).toFixed(2).replace(/\.00$/, "");
+    });
+    setPercentMap(next);
   }
 
   // =========================================================================
@@ -396,7 +620,7 @@ export default function Expenses() {
           <button
             type="button"
             onClick={() => setShowSplitTable(false)}
-            className="rounded-full bg-purple-700 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+            className="rounded-full bg-[#0f2924] px-3.5 py-1.5 text-xs font-bold text-white dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
           >
             Done
           </button>
@@ -421,8 +645,8 @@ export default function Expenses() {
             </span>
           </div>
 
-          {/* 4 SPLIT MODE CARDS */}
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {/* SLEEK SEGMENTED PILL CAPSULE (NO BOXES) */}
+          <div className="flex items-center rounded-full bg-[#e6f7f1] p-1 dark:bg-zinc-900">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const active = splitMethod === tab.id;
@@ -431,25 +655,14 @@ export default function Expenses() {
                   key={tab.id}
                   type="button"
                   onClick={() => setSplitMethod(tab.id)}
-                  className={`flex items-center gap-2.5 rounded-2xl border p-3 text-left transition cursor-pointer sm:flex-col sm:items-center sm:text-center ${
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-xs font-bold transition cursor-pointer ${
                     active
-                      ? "border-purple-600 bg-purple-50/80 text-purple-800 shadow-2xs dark:border-purple-500 dark:bg-purple-950/50 dark:text-purple-200"
-                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400"
+                      ? "bg-[#0f2924] text-white shadow-sm dark:bg-emerald-500 dark:text-zinc-950"
+                      : "text-[#0f2924]/75 hover:text-[#0f2924] dark:text-zinc-400 dark:hover:text-white"
                   }`}
                 >
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                      active
-                        ? "bg-purple-700 text-white"
-                        : "bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold leading-tight">{tab.label}</p>
-                    <p className="text-[10px] opacity-75">{tab.sub}</p>
-                  </div>
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{tab.label}</span>
                 </button>
               );
             })}
@@ -476,10 +689,10 @@ export default function Expenses() {
                               : [...prev, member.id],
                           )
                         }
-                        className="h-4 w-4 rounded accent-purple-700 cursor-pointer"
+                        className="h-4 w-4 rounded accent-[#0f2924] dark:accent-emerald-500 cursor-pointer"
                       />
                     )}
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-purple-100 text-xs font-bold text-purple-700 dark:bg-purple-950 dark:text-purple-300">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e6f7f1] text-xs font-bold text-[#0f2924] dark:bg-emerald-950 dark:text-emerald-300">
                       {member.name.charAt(0).toUpperCase()}
                     </div>
                     <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
@@ -488,53 +701,43 @@ export default function Expenses() {
                   </div>
 
                   {splitMethod === "EQUAL" ? (
-                    <span className="text-sm font-bold tabular-nums text-slate-700 dark:text-zinc-200">
+                    <span className="text-sm font-bold tabular-nums text-[#0f2924] dark:text-zinc-200">
                       {formatINR(member.owed)}
                     </span>
                   ) : splitMethod === "EXACT" ? (
-                    <div className="flex items-center gap-1">
-                      <span className="text-xs text-slate-400">â‚¹</span>
+                    <div className="flex items-center gap-1 rounded-full bg-[#e6f7f1]/80 px-3 py-1.5 dark:bg-emerald-950/50">
+                      <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">₹</span>
                       <input
                         type="text"
                         inputMode="decimal"
                         placeholder="0.00"
                         value={exactMap[member.id] ?? ""}
-                        onChange={(e) =>
-                          setExactMap((prev) => ({
-                            ...prev,
-                            [member.id]: sanitizeDecimal(e.target.value),
-                          }))
-                        }
-                        className="h-9 w-24 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-right text-sm font-bold tabular-nums outline-none focus:border-purple-600 dark:border-zinc-700 dark:bg-zinc-950"
+                        onChange={(e) => handleExactChange(member.id, e.target.value)}
+                        className="w-20 bg-transparent text-right text-sm font-extrabold text-[#0f2924] tabular-nums outline-none dark:text-white"
                       />
                     </div>
                   ) : splitMethod === "PERCENTAGE" ? (
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-slate-400 tabular-nums">
+                      <span className="text-xs font-semibold text-slate-500 tabular-nums">
                         {formatINR(member.owed)}
                       </span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 rounded-full bg-[#e6f7f1]/80 px-3 py-1.5 dark:bg-emerald-950/50">
                         <input
                           type="text"
                           inputMode="decimal"
                           value={percentMap[member.id] ?? ""}
-                          onChange={(e) =>
-                            setPercentMap((prev) => ({
-                              ...prev,
-                              [member.id]: sanitizeDecimal(e.target.value),
-                            }))
-                          }
-                          className="h-9 w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 text-right text-sm font-bold tabular-nums outline-none focus:border-purple-600 dark:border-zinc-700 dark:bg-zinc-950"
+                          onChange={(e) => handlePercentChange(member.id, e.target.value)}
+                          className="w-14 bg-transparent text-right text-sm font-extrabold text-[#0f2924] tabular-nums outline-none dark:text-white"
                         />
-                        <span className="text-xs font-bold text-slate-400">%</span>
+                        <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">%</span>
                       </div>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-slate-400 tabular-nums">
+                      <span className="text-xs font-semibold text-slate-500 tabular-nums">
                         {formatINR(member.owed)}
                       </span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 rounded-full bg-[#e6f7f1]/80 px-3 py-1.5 dark:bg-emerald-950/50">
                         <input
                           type="text"
                           inputMode="decimal"
@@ -545,9 +748,9 @@ export default function Expenses() {
                               [member.id]: sanitizeDecimal(e.target.value),
                             }))
                           }
-                          className="h-9 w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 text-right text-sm font-bold tabular-nums outline-none focus:border-purple-600 dark:border-zinc-700 dark:bg-zinc-950"
+                          className="w-12 bg-transparent text-right text-sm font-extrabold text-[#0f2924] tabular-nums outline-none dark:text-white"
                         />
-                        <span className="text-xs font-bold text-slate-400">x</span>
+                        <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">×</span>
                       </div>
                     </div>
                   )}
@@ -559,7 +762,7 @@ export default function Expenses() {
           <button
             type="button"
             onClick={() => setShowSplitTable(false)}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-purple-700 text-sm font-bold text-white hover:bg-purple-800 cursor-pointer"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#0f2924] text-sm font-bold text-white hover:brightness-110 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
           >
             <Check className="h-4 w-4" />
             Apply split
@@ -573,11 +776,11 @@ export default function Expenses() {
   // VIEW 1: SIMPLE & CLEAN ADD EXPENSE SCREEN
   // =========================================================================
   return (
-    <AppLayout title="Add expense">
+    <AppLayout title={isEditing ? "Edit expense" : "Add expense"}>
       <div className="w-full pb-16">
         {loadingGroups ? (
           <div className="flex items-center justify-center py-16 text-sm text-slate-500">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-purple-700" />
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0f2924] dark:text-emerald-400" />
             Loading groups...
           </div>
         ) : groups.length === 0 ? (
@@ -592,7 +795,7 @@ export default function Expenses() {
             <button
               type="button"
               onClick={() => navigate("/group")}
-              className="mt-4 rounded-full bg-purple-700 px-5 py-2 text-xs font-bold text-white cursor-pointer"
+              className="mt-4 rounded-full bg-[#0f2924] px-5 py-2 text-xs font-bold text-white dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
             >
               Go to Groups
             </button>
@@ -607,132 +810,224 @@ export default function Expenses() {
               </div>
             )}
 
-            {/* HERO AMOUNT & GROUP CARD */}
-            <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-5 dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                  <FolderKanban className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
-                  Group
-                </span>
-                <div className="relative">
-                  <select
-                    value={selectedGroup.id}
-                    onChange={(e) => setGroupId(e.target.value)}
-                    className="h-8 appearance-none rounded-full bg-purple-50 pr-7 pl-3.5 text-xs font-bold text-purple-800 outline-none dark:bg-purple-950/60 dark:text-purple-200 cursor-pointer"
-                  >
-                    {groups.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-purple-700" />
+            {/* HERO SPLIT-RECEIPT AMOUNT & GROUP CARD (DEEP ZIG-ZAG WITH GAP) */}
+            <div className="animate-receipt-drop space-y-2">
+              {/* TOP DARK FOREST RECEIPT HALF */}
+              <div className="overflow-hidden rounded-t-3xl drop-shadow-sm">
+                <div className="bg-[#1c3238] px-4 pt-3.5 pb-3 text-white">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-200/85">
+                      <FolderKanban className="h-3.5 w-3.5 text-emerald-300" />
+                      Group
+                    </span>
+                    <div className="relative">
+                      <select
+                        value={selectedGroup.id}
+                        onChange={(e) => setGroupId(e.target.value)}
+                        className="h-7.5 appearance-none rounded-full bg-white/15 pr-7 pl-3 text-xs font-bold text-white outline-none backdrop-blur-xs cursor-pointer"
+                      >
+                        {groups.map((g) => (
+                          <option key={g.id} value={g.id} className="text-slate-900">
+                            {g.name}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-emerald-200" />
+                    </div>
+                  </div>
+
+                  <div className="mt-2.5 text-center">
+                    <p className="inline-flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-200/80">
+                      <Receipt className="h-3 w-3" />
+                      Total Amount
+                    </p>
+                    <div className="mt-0.5 flex items-center justify-center gap-1">
+                      <span className="font-display text-2xl font-extrabold text-emerald-300">
+                        ₹
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        value={amountInput}
+                        onChange={(e) => setAmountInput(sanitizeDecimal(e.target.value))}
+                        className="w-36 bg-transparent text-center font-display text-3xl font-extrabold tabular-nums text-white placeholder:text-white/30 outline-none"
+                      />
+                    </div>
+                  </div>
                 </div>
+                <svg
+                  viewBox="0 0 240 16"
+                  preserveAspectRatio="none"
+                  className="block h-3.5 w-full text-[#1c3238]"
+                  aria-hidden="true"
+                >
+                  <polygon
+                    fill="currentColor"
+                    points="0,0 240,0 240,2 225,16 210,2 195,16 180,2 165,16 150,2 135,16 120,2 105,16 90,2 75,16 60,2 45,16 30,2 15,16 0,2"
+                  />
+                </svg>
               </div>
 
-              <div className="mt-4 rounded-2xl bg-gradient-to-br from-purple-50 via-purple-50/70 to-indigo-50/50 px-4 py-4 text-center dark:from-purple-950/30 dark:via-purple-950/20 dark:to-indigo-950/20">
-                <p className="inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold text-purple-700/80 dark:text-purple-300/80">
-                  <Receipt className="h-3.5 w-3.5" />
-                  Total Amount
-                </p>
-                <div className="mt-1 flex items-center justify-center gap-1">
-                  <span className="font-display text-2xl font-extrabold text-purple-700 dark:text-purple-400">
-                    ₹
-                  </span>
+              {/* BOTTOM WARM WHITE RECEIPT HALF WITH MATCHING DEEP ZIG-ZAG TOP */}
+              <div className="overflow-hidden rounded-b-3xl drop-shadow-sm">
+                <svg
+                  viewBox="0 0 240 16"
+                  preserveAspectRatio="none"
+                  className="block h-3.5 w-full text-[#fffdf9] dark:text-zinc-900"
+                  aria-hidden="true"
+                >
+                  <polygon
+                    fill="currentColor"
+                    points="0,16 240,16 240,14 225,0 210,14 195,0 180,14 165,0 150,14 135,0 120,14 105,0 90,14 75,0 60,14 45,0 30,14 15,0 0,14"
+                  />
+                </svg>
+                <div className="bg-[#fffdf9] px-4 pt-2 pb-4 dark:bg-zinc-900">
+                {/* DESCRIPTION */}
+                <div className="flex h-10 items-center gap-2.5 rounded-xl border border-slate-200/90 bg-white px-3 focus-within:border-[#0f2924] dark:border-zinc-800 dark:bg-zinc-950">
+                  <FileText className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
                   <input
                     type="text"
                     required
-                    inputMode="decimal"
-                    placeholder="0.00"
-                    value={amountInput}
-                    onChange={(e) => setAmountInput(sanitizeDecimal(e.target.value))}
-                    className="w-40 bg-transparent text-center font-display text-4xl font-extrabold tabular-nums text-slate-900 placeholder:text-slate-300 outline-none dark:text-white dark:placeholder:text-zinc-700"
+                    placeholder="What is this expense for? (e.g. Dinner, Cab)"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="w-full bg-transparent text-sm font-semibold text-slate-900 placeholder:text-slate-400 outline-none dark:text-white"
                   />
                 </div>
-              </div>
 
-              {/* DESCRIPTION */}
-              <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5 focus-within:border-purple-600 focus-within:bg-white dark:border-zinc-800 dark:bg-zinc-950 dark:focus-within:bg-zinc-900">
-                <FileText className="h-4 w-4 shrink-0 text-slate-400" />
+                {/* ORDERED 2-PER-ROW OPTIONS GRID */}
+                <div className="mt-2.5 grid grid-cols-2 gap-2">
+                  {/* ROW 1: CATEGORY & PAYMENT METHOD */}
+                  <div className="relative flex items-center">
+                    {React.createElement(CATEGORY_ICONS[category] || Tag, {
+                      className: "pointer-events-none absolute left-3 h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400",
+                    })}
+                    <select
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      aria-label="Category"
+                      className="h-9 w-full appearance-none rounded-xl border border-slate-200 bg-white pr-7 pl-8.5 text-xs font-semibold text-slate-700 outline-none hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 cursor-pointer"
+                    >
+                      {CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-slate-400" />
+                  </div>
+
+                  <div className="relative flex items-center">
+                    {React.createElement(PAYMENT_ICONS[paymentMethod] || CreditCard, {
+                      className: "pointer-events-none absolute left-3 h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400",
+                    })}
+                    <select
+                      value={paymentMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      aria-label="Payment method"
+                      className="h-9 w-full appearance-none rounded-xl border border-slate-200 bg-white pr-7 pl-8.5 text-xs font-semibold text-slate-700 outline-none hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 cursor-pointer"
+                    >
+                      <option value="UPI">UPI</option>
+                      <option value="CASH">Cash</option>
+                      <option value="CARD">Card</option>
+                      <option value="BANK">Bank</option>
+                      <option value="OTHER">Other</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-slate-400" />
+                  </div>
+
+                  {/* ROW 2: CUSTOM CALENDAR DATE & RECURRING MONTHLY */}
+                  <button
+                    type="button"
+                    onClick={() => setCalendarOpen(true)}
+                    className="inline-flex h-9 w-full items-center justify-between gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-1.5 truncate">
+                      <Calendar className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                      <span className="truncate">{formatFriendlyDate(expenseDate)}</span>
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsRecurring((prev) => !prev)}
+                    className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition cursor-pointer ${
+                      isRecurring
+                        ? "border-[#0f2924] bg-[#0f2924] text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
+                    }`}
+                  >
+                    <Repeat className="h-3.5 w-3.5" />
+                    <span>{isRecurring ? "Monthly: On" : "Monthly"}</span>
+                  </button>
+
+                  {/* ROW 3: BILL PHOTO (ONLY WHEN ADDING NEW EXPENSE) */}
+                  {!isEditing && (
+                    <label className="col-span-2 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-emerald-300 bg-[#e6f7f1]/50 px-3 text-xs font-semibold text-[#0f2924] transition hover:bg-[#e6f7f1] dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300 cursor-pointer">
+                      <Camera className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                      <span>{receiptPhoto ? "Bill Photo Added (Tap to change)" : "Attach Bill Photo"}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (typeof reader.result === "string") setReceiptPhoto(reader.result);
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+
+                {/* OPTIONAL NOTES & RECEIPT PREVIEW */}
                 <input
                   type="text"
-                  required
-                  placeholder="What is this expense for? (e.g. Dinner, Cab)"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="w-full bg-transparent text-sm font-semibold text-slate-900 placeholder:text-slate-400 outline-none dark:text-white"
+                  placeholder="Add a note (optional)..."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="mt-2.5 h-9 w-full rounded-xl border border-slate-200/80 bg-white px-3 text-xs font-medium text-slate-700 placeholder:text-slate-400 outline-none focus:border-[#0f2924] dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
                 />
+                {!isEditing && receiptPhoto && (
+                  <div className="relative mt-2.5 overflow-hidden rounded-2xl border border-slate-200 dark:border-zinc-800">
+                    <img src={receiptPhoto} alt="Bill receipt" className="max-h-36 w-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setReceiptPhoto(null)}
+                      aria-label="Remove photo"
+                      className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
-
-              {/* CLEAN SPACED CHIPS: DATE, CATEGORY, PAYMENT */}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <label className="relative inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 cursor-pointer">
-                  <Calendar className="h-3.5 w-3.5 text-purple-700 dark:text-purple-400" />
-                  <span>{formatFriendlyDate(expenseDate)}</span>
-                  <input
-                    type="date"
-                    value={expenseDate}
-                    onChange={(e) => setExpenseDate(e.target.value)}
-                    className="absolute inset-0 h-full w-full opacity-0 cursor-pointer"
-                  />
-                </label>
-
-                <div className="relative inline-flex items-center">
-                  {React.createElement(CATEGORY_ICONS[category] || Tag, {
-                    className: "pointer-events-none absolute left-3 h-3.5 w-3.5 text-purple-700 dark:text-purple-400",
-                  })}
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    aria-label="Category"
-                    className="h-9 appearance-none rounded-full border border-slate-200 bg-white pr-7 pl-8 text-xs font-semibold text-slate-700 outline-none hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 cursor-pointer"
-                  >
-                    {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-2.5 h-3 w-3 text-slate-400" />
-                </div>
-
-                <div className="relative inline-flex items-center">
-                  {React.createElement(PAYMENT_ICONS[paymentMethod] || CreditCard, {
-                    className: "pointer-events-none absolute left-3 h-3.5 w-3.5 text-purple-700 dark:text-purple-400",
-                  })}
-                  <select
-                    value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    aria-label="Payment method"
-                    className="h-9 appearance-none rounded-full border border-slate-200 bg-white pr-7 pl-8 text-xs font-semibold text-slate-700 outline-none hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 cursor-pointer"
-                  >
-                    <option value="UPI">UPI</option>
-                    <option value="CASH">Cash</option>
-                    <option value="CARD">Card</option>
-                    <option value="BANK">Bank</option>
-                    <option value="OTHER">Other</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-2.5 h-3 w-3 text-slate-400" />
-                </div>
               </div>
             </div>
 
-            {/* PAYER & SPLIT CARD (ONE LINE) */}
-            <div className="rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* PAYER & SPLIT CARD (STRICTLY ONE LINE) */}
+            <div className="rounded-3xl border border-slate-200/80 bg-white px-3 py-2.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="flex flex-nowrap items-center justify-between gap-2">
                 {/* PAID BY */}
-                <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-400">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-full bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-400">
                     <UserCheck className="h-3.5 w-3.5" />
                   </span>
-                  <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                  <span className="shrink-0 text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
                     Paid by
                   </span>
-                  <div className="relative">
+                  <div className="relative min-w-0">
                     <select
                       value={paidById}
                       onChange={(e) => setPaidById(e.target.value)}
-                      className="h-8 appearance-none rounded-full bg-slate-100 pr-7 pl-3 text-xs font-bold text-slate-900 outline-none dark:bg-zinc-800 dark:text-white cursor-pointer"
+                      className="h-8 max-w-[115px] truncate appearance-none rounded-full bg-slate-100 pr-6 pl-2.5 text-xs font-bold text-slate-900 outline-none dark:bg-zinc-800 dark:text-white cursor-pointer"
                     >
                       {selectedGroup.members.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -740,7 +1035,7 @@ export default function Expenses() {
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-3 w-3 -translate-y-1/2 text-slate-500" />
+                    <ChevronDown className="pointer-events-none absolute top-1/2 right-2 h-3 w-3 -translate-y-1/2 text-slate-500" />
                   </div>
                 </div>
 
@@ -748,7 +1043,7 @@ export default function Expenses() {
                 <button
                   type="button"
                   onClick={() => setShowSplitTable(true)}
-                  className="inline-flex items-center gap-2 rounded-full bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700 transition hover:bg-purple-100 dark:bg-purple-950/60 dark:text-purple-300 cursor-pointer"
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#e6f7f1] px-2.5 text-xs font-bold text-[#0f2924] transition hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
                 >
                   {splitMethod === "EQUAL" ? (
                     <Divide className="h-3.5 w-3.5" />
@@ -772,7 +1067,7 @@ export default function Expenses() {
               <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-400">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-400">
                       <Users className="h-3.5 w-3.5" />
                     </span>
                     <div>
@@ -784,14 +1079,61 @@ export default function Expenses() {
                       </p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowSplitTable(true)}
-                    className="rounded-full bg-purple-50 px-3 py-1 text-xs font-bold text-purple-700 hover:bg-purple-100 dark:bg-purple-950/60 dark:text-purple-300 cursor-pointer"
-                  >
-                    Customize
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMemberOpen((prev) => !prev);
+                        setAddMemberError(null);
+                      }}
+                      title="Add registered member to group"
+                      aria-label="Add member"
+                      className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0f2924] text-white transition hover:brightness-110 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
+                    >
+                      <UserPlus className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowSplitTable(true)}
+                      className="rounded-full bg-[#e6f7f1] px-3 py-1 text-xs font-bold text-[#0f2924] hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
+                    >
+                      Customize
+                    </button>
+                  </div>
                 </div>
+
+                {addMemberOpen && (
+                  <div className="mt-3 space-y-2 rounded-2xl border border-emerald-200/80 bg-[#e6f7f1]/50 p-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/25">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="email"
+                        placeholder="Registered user email..."
+                        value={newMemberEmail}
+                        onChange={(e) => setNewMemberEmail(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void handleInstantAddMember(e);
+                          }
+                        }}
+                        className="h-9 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium outline-none focus:border-[#0f2924] dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
+                      />
+                      <button
+                        type="button"
+                        disabled={addingMember || !newMemberEmail.trim()}
+                        onClick={(e) => void handleInstantAddMember(e)}
+                        className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl bg-[#0f2924] px-3 text-xs font-bold text-white disabled:opacity-50 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
+                      >
+                        {addingMember ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Add"}
+                      </button>
+                    </div>
+                    {addMemberError && (
+                      <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                        {addMemberError}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div className="mt-3 divide-y divide-slate-100 dark:divide-zinc-800/80">
                   {selectedGroup.members.map((m) => {
@@ -830,7 +1172,7 @@ export default function Expenses() {
             <button
               type="submit"
               disabled={!title.trim() || !splitCheck.isValid || submitting}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-purple-700 text-sm font-bold text-white shadow-sm transition hover:bg-purple-800 disabled:opacity-50 cursor-pointer"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#0f2924] text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -840,13 +1182,224 @@ export default function Expenses() {
               <span>
                 {submitting
                   ? "Saving..."
-                  : `Save Expense (${paidByMember ? paidByMember.name : "You"})`}
+                  : isEditing
+                    ? `Save Changes (${paidByMember ? paidByMember.name : "You"})`
+                    : `Save Expense (${paidByMember ? paidByMember.name : "You"})`}
               </span>
             </button>
             </div>
           </form>
         )}
       </div>
+
+      {/* CUSTOM EDITORIAL CALENDAR MODAL */}
+      {calendarOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
+          <div className="animate-pop-in w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex items-center justify-between bg-[#e6f7f1] px-4 py-3.5 dark:bg-zinc-950">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-[#0f2924] dark:text-emerald-400" />
+                <span className="font-display text-sm font-extrabold text-[#0f2924] dark:text-white">
+                  Select Expense Date
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCalendarOpen(false)}
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#0f2924] shadow-2xs dark:bg-zinc-800 dark:text-zinc-200 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="p-4">
+              {/* QUICK TODAY / YESTERDAY */}
+              <div className="mb-3 flex gap-2">
+                {[
+                  { label: "Today", offset: 0 },
+                  { label: "Yesterday", offset: -1 },
+                ].map(({ label, offset }) => {
+                  const d = new Date();
+                  d.setDate(d.getDate() + offset);
+                  const iso = d.toISOString().slice(0, 10);
+                  const active = expenseDate === iso;
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        setExpenseDate(iso);
+                        setCalendarOpen(false);
+                      }}
+                      className={`flex-1 rounded-full py-1.5 text-xs font-bold transition cursor-pointer ${
+                        active
+                          ? "bg-[#0f2924] text-white dark:bg-emerald-500 dark:text-zinc-950"
+                          : "bg-[#f8f7f4] text-[#0f2924] hover:bg-[#e6f7f1] dark:bg-zinc-800 dark:text-zinc-200"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* MONTH & YEAR GOOGLE-CALENDAR HEADER + ARROWS */}
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCalendarMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))
+                  }
+                  aria-label="Previous month"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f8f7f4] text-[#0f2924] hover:bg-[#e6f7f1] dark:bg-zinc-800 dark:text-zinc-200 cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCalendarView((v) => (v === "MONTHS" ? "DAYS" : "MONTHS"))
+                    }
+                    className={`inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-extrabold transition cursor-pointer ${
+                      calendarView === "MONTHS"
+                        ? "bg-[#0f2924] text-white dark:bg-emerald-500 dark:text-zinc-950"
+                        : "bg-[#f8f7f4] text-[#0f2924] hover:bg-[#e6f7f1] dark:bg-zinc-800 dark:text-white"
+                    }`}
+                  >
+                    <span>{calendarMonth.toLocaleDateString("en-IN", { month: "long" })}</span>
+                    <ChevronDown className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCalendarView((v) => (v === "YEARS" ? "DAYS" : "YEARS"))
+                    }
+                    className={`inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-extrabold transition cursor-pointer ${
+                      calendarView === "YEARS"
+                        ? "bg-[#0f2924] text-white dark:bg-emerald-500 dark:text-zinc-950"
+                        : "bg-[#f8f7f4] text-[#0f2924] hover:bg-[#e6f7f1] dark:bg-zinc-800 dark:text-white"
+                    }`}
+                  >
+                    <span>{calendarMonth.getFullYear()}</span>
+                    <ChevronDown className="h-3 w-3" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCalendarMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))
+                  }
+                  aria-label="Next month"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f8f7f4] text-[#0f2924] hover:bg-[#e6f7f1] dark:bg-zinc-800 dark:text-zinc-200 cursor-pointer"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+
+              {calendarView === "MONTHS" ? (
+                <div className="grid grid-cols-3 gap-2 py-2">
+                  {[
+                    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+                  ].map((label, idx) => {
+                    const active = calendarMonth.getMonth() === idx;
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => {
+                          setCalendarMonth((m) => new Date(m.getFullYear(), idx, 1));
+                          setCalendarView("DAYS");
+                        }}
+                        className={`h-10 rounded-2xl text-xs font-bold transition cursor-pointer ${
+                          active
+                            ? "bg-[#0f2924] text-white dark:bg-emerald-500 dark:text-zinc-950"
+                            : "bg-[#f8f7f4] text-[#0f2924] hover:bg-[#e6f7f1] dark:bg-zinc-800 dark:text-zinc-200"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : calendarView === "YEARS" ? (
+                <div className="grid max-h-60 grid-cols-4 gap-1.5 overflow-y-auto py-1 pr-1">
+                  {Array.from({ length: 2060 - 2020 + 1 }, (_, i) => 2020 + i).map((yr) => {
+                    const active = calendarMonth.getFullYear() === yr;
+                    return (
+                      <button
+                        key={yr}
+                        type="button"
+                        onClick={() => {
+                          setCalendarMonth((m) => new Date(yr, m.getMonth(), 1));
+                          setCalendarView("DAYS");
+                        }}
+                        className={`h-9 rounded-xl text-xs font-bold tabular-nums transition cursor-pointer ${
+                          active
+                            ? "bg-[#0f2924] text-white dark:bg-emerald-500 dark:text-zinc-950"
+                            : "bg-[#f8f7f4] text-[#0f2924] hover:bg-[#e6f7f1] dark:bg-zinc-800 dark:text-zinc-200"
+                        }`}
+                      >
+                        {yr}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <>
+                  {/* WEEKDAYS */}
+                  <div className="mb-1.5 grid grid-cols-7 text-center text-[10px] font-bold uppercase text-slate-400">
+                    {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
+                      <span key={d}>{d}</span>
+                    ))}
+                  </div>
+
+                  {/* DAYS GRID */}
+                  <div className="grid grid-cols-7 gap-1">
+                    {(() => {
+                      const year = calendarMonth.getFullYear();
+                      const month = calendarMonth.getMonth();
+                      const firstDay = new Date(year, month, 1).getDay();
+                      const daysInMonth = new Date(year, month + 1, 0).getDate();
+                      const todayIso = new Date().toISOString().slice(0, 10);
+                      const cells: React.ReactNode[] = [];
+                      for (let i = 0; i < firstDay; i++) {
+                        cells.push(<span key={`empty-${i}`} />);
+                      }
+                      for (let day = 1; day <= daysInMonth; day++) {
+                        const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                        const isSelected = expenseDate === iso;
+                        const isToday = todayIso === iso;
+                        cells.push(
+                          <button
+                            key={iso}
+                            type="button"
+                            onClick={() => {
+                              setExpenseDate(iso);
+                              setCalendarOpen(false);
+                            }}
+                            className={`flex h-9 w-full items-center justify-center rounded-full text-xs font-bold transition cursor-pointer ${
+                              isSelected
+                                ? "bg-[#0f2924] text-white dark:bg-emerald-500 dark:text-zinc-950"
+                                : isToday
+                                  ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950 dark:text-emerald-300"
+                                  : "text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                            }`}
+                          >
+                            {day}
+                          </button>,
+                        );
+                      }
+                      return cells;
+                    })()}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </AppLayout>
   );
 }

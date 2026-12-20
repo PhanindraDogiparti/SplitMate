@@ -19,23 +19,23 @@ export default function LogoutConfirmationPage() {
   }
 
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100">
-      {/* MOBILE UNIFIED PURPLE HEADER */}
-      <header className="bg-gradient-to-br from-purple-700 via-purple-800 to-indigo-900 px-4 pt-3 pb-10 text-white lg:border-b lg:border-slate-200/80 lg:bg-none lg:bg-white/90 lg:py-0 lg:text-slate-900 lg:backdrop-blur-md lg:dark:border-zinc-800 lg:dark:bg-zinc-950/90 lg:dark:text-white">
+    <div className="flex min-h-dvh w-full flex-col bg-[#f8f7f4] text-[#0f2924] dark:bg-zinc-950 dark:text-zinc-100">
+      {/* MOBILE EDITORIAL MINT HEADER */}
+      <header className="bg-gradient-to-br from-[#d9f3ea] via-[#e6f7f1] to-[#f8f7f4] px-4 pt-3 pb-10 text-[#0f2924] lg:border-b lg:border-slate-200/80 lg:bg-none lg:bg-white/90 lg:py-0 lg:backdrop-blur-md dark:from-zinc-900 dark:via-zinc-950 dark:to-emerald-950/30 dark:text-white lg:dark:border-zinc-800 lg:dark:bg-zinc-950/90">
         <div className="mx-auto flex h-12 max-w-5xl items-center justify-between lg:h-16 lg:px-2">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white backdrop-blur-xs lg:bg-purple-700 lg:shadow-sm">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0f2924] text-white dark:bg-emerald-500 dark:text-zinc-950">
               <Wallet className="h-5 w-5" />
             </div>
-            <span className="font-display text-xl font-extrabold tracking-tight text-white lg:text-slate-900 lg:dark:text-white">
-              Split<span className="text-purple-200 lg:text-purple-700 lg:dark:text-purple-400">Mate</span>
+            <span className="font-display text-xl font-extrabold tracking-tight text-[#0f2924] dark:text-white">
+              Split<span className="text-emerald-600 dark:text-emerald-400">Mate</span>
             </span>
           </Link>
 
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25 lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white lg:text-slate-700 lg:hover:bg-slate-100 lg:dark:border-zinc-800 lg:dark:bg-zinc-900 lg:dark:text-zinc-200 cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3.5 text-xs font-semibold text-[#0f2924] shadow-2xs transition hover:bg-slate-100 lg:rounded-xl dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Go Back</span>

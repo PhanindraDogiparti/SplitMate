@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { getClient } = require('../config/database');
@@ -71,7 +72,7 @@ function formatUserProfile(row) {
   };
 }
 
-async function registerUser({ email, password, name, upiId, defaultCurrency, username, phone, role }) {
+async function registerUser({ email, password, name, upiId, defaultCurrency, username, phone }) {
   const db = getClient();
   await ensureUserProfileColumns(db);
   const normalizedEmail = email.trim().toLowerCase();
@@ -92,7 +93,7 @@ async function registerUser({ email, password, name, upiId, defaultCurrency, use
     username?.trim().toLowerCase() ||
     normalizedEmail.split('@')[0].replace(/[^a-zA-Z0-9._-]/g, '');
   const normalizedCurrency = defaultCurrency?.trim().toUpperCase() || 'INR';
-  const normalizedRole = role === 'ADMIN' ? 'ADMIN' : 'MEMBER';
+  const normalizedRole = 'MEMBER';
 
   await db.execute({
     sql: `INSERT INTO users (
@@ -388,7 +389,13 @@ async function verifyOTP(email, otp, purpose = 'login') {
     args: [normalizedEmail, normalizedPurpose],
   });
 
-  if (String(stored.otp) !== normalizedOtp) {
+  const storedBuf = Buffer.from(String(stored.otp || ''), 'utf8');
+  const inputBuf = Buffer.from(normalizedOtp, 'utf8');
+  const isMatch =
+    storedBuf.length === inputBuf.length &&
+    crypto.timingSafeEqual(storedBuf, inputBuf);
+
+  if (!isMatch) {
     return { valid: false, error: 'Invalid OTP' };
   }
 
@@ -436,10 +443,6 @@ async function verifyOTPAndAuth({ email, otp, purpose = 'login', name, password,
 
   if (purpose === 'register') {
     return registerUser({ email, password, name, upiId, defaultCurrency });
-  }
-
-  if (purpose === 'login') {
-    return loginUser({ email, password: '' }); // Password not needed for OTP login
   }
 
   if (purpose === 'reset-password') {

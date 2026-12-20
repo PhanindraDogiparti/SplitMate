@@ -132,7 +132,7 @@ export default function GroupMembersModal({
       >
         <header className="flex items-start justify-between gap-3 border-b border-slate-100 p-4 sm:p-5 dark:border-zinc-800">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e6f7f1] text-emerald-700 dark:bg-indigo-950/60 dark:text-indigo-400">
               <Users className="h-5 w-5" />
             </span>
             <div className="min-w-0">
@@ -182,7 +182,7 @@ export default function GroupMembersModal({
               <button
                 type="submit"
                 disabled={adding || !email.trim()}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 px-4 text-sm font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {adding ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -203,7 +203,7 @@ export default function GroupMembersModal({
               className={`flex items-start gap-2 rounded-xl border p-3 text-sm ${
                 error
                   ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300"
-                  : "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-300"
+                  : "border-indigo-200 bg-[#e6f7f1] text-[#0f2924] dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-300"
               }`}
             >
               {error && <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />}
@@ -221,14 +221,14 @@ export default function GroupMembersModal({
                   key={member.id}
                   className="flex items-center gap-3 p-3"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e6f7f1] text-xs font-bold text-[#0f2924] dark:bg-indigo-950 dark:text-indigo-300">
                     {member.name.slice(0, 1).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
                       {member.name}
                       {member.role === "ADMIN" && (
-                        <span className="ml-2 text-[10px] font-bold uppercase text-indigo-600 dark:text-indigo-400">
+                        <span className="ml-2 text-[10px] font-bold uppercase text-emerald-700 dark:text-indigo-400">
                           Creator
                         </span>
                       )}

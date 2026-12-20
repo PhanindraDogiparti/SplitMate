@@ -4,16 +4,17 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowUpDown,
+  BarChart3,
   Calendar,
   Check,
   CheckCircle2,
   ChevronDown,
   Copy,
+  Download,
   Filter,
   HandCoins,
   Handshake,
   Home,
-  Link2,
   ListChecks,
   Loader2,
   Plane,
@@ -484,7 +485,6 @@ export default function GroupDetailsPage() {
   const [draftToDate, setDraftToDate] = useState<string>("");
   const [draftSort, setDraftSort] = useState<ExpenseSortOption>("RECENT");
 
-  const [copiedLink, setCopiedLink] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [darkMode, setDarkMode] = useState<boolean>(() =>
     document.documentElement.classList.contains("dark") ||
@@ -1012,7 +1012,7 @@ export default function GroupDetailsPage() {
       <AppLayout title="Group Details" subtitle="Loading group data...">
         <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white p-10 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex items-center gap-2.5 text-sm font-semibold text-slate-700 dark:text-zinc-200">
-            <Loader2 className="h-5 w-5 animate-spin text-indigo-600 dark:text-indigo-400" />
+            <Loader2 className="h-5 w-5 animate-spin text-emerald-700 dark:text-indigo-400" />
             <span>Loading group details...</span>
           </div>
         </div>
@@ -1066,19 +1066,15 @@ export default function GroupDetailsPage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">All Groups</span>
           </Link>
-          <button
-            type="button"
-            onClick={() => {
-              navigator.clipboard?.writeText(`${window.location.origin}/join/${group.id}`);
-              setCopiedLink(true);
-              setTimeout(() => setCopiedLink(false), 2000);
-            }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 sm:px-3 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 cursor-pointer"
-            aria-label="Copy invite link"
+          <Link
+            to={`/groups/${group.id}/analytics`}
+            state={{ group }}
+            aria-label="Group charts and insights"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-[#e6f7f1] px-2.5 text-xs font-bold text-[#0f2924] transition hover:brightness-95 sm:px-3 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
           >
-            {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Link2 className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{copiedLink ? "Copied" : "Invite"}</span>
-          </button>
+            <BarChart3 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Charts</span>
+          </Link>
           <button
             type="button"
             onClick={handleGenerateShareToken}
@@ -1092,7 +1088,7 @@ export default function GroupDetailsPage() {
           <Link
             to={`/expenses?groupId=${group.id}`}
             aria-label="Add expense"
-            className="hidden h-9 items-center gap-1.5 rounded-xl bg-purple-700 px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-purple-800 sm:inline-flex"
+            className="hidden h-9 items-center gap-1.5 rounded-xl bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 px-3.5 text-xs font-bold text-white shadow-xs transition hover:brightness-110 sm:inline-flex"
           >
             <Plus className="h-4 w-4" />
             <span>Add Expense</span>
@@ -1122,19 +1118,19 @@ export default function GroupDetailsPage() {
           key={celebrationToast.id}
           role="status"
           aria-live="polite"
-          className="animate-settle-toast fixed top-16 right-3 left-3 z-50 mx-auto w-auto max-w-sm overflow-hidden rounded-2xl border border-indigo-400 bg-white shadow-2xl sm:top-20 sm:right-6 sm:left-auto dark:border-indigo-600 dark:bg-zinc-900"
+          className="animate-settle-toast fixed top-16 right-3 left-3 z-50 mx-auto w-auto max-w-sm overflow-hidden rounded-2xl border border-indigo-400 bg-white shadow-2xl sm:top-20 sm:right-6 sm:left-auto dark:border-[#0f2924] dark:border-emerald-500 dark:bg-zinc-900"
         >
           <div className="flex items-center gap-3 p-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 text-white">
               <Check className="h-5 w-5 stroke-[3]" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-display text-sm font-extrabold text-indigo-700 dark:text-indigo-300">
+                <p className="font-display text-sm font-extrabold text-[#0f2924] dark:text-indigo-300">
                   {celebrationToast.headline}
                 </p>
                 {celebrationToast.amountLabel && (
-                  <span className="rounded-lg bg-indigo-100 px-2 py-0.5 text-xs font-extrabold text-indigo-800 tabular-nums dark:bg-indigo-950 dark:text-indigo-200">
+                  <span className="rounded-lg bg-[#e6f7f1] px-2 py-0.5 text-xs font-extrabold text-indigo-800 tabular-nums dark:bg-indigo-950 dark:text-indigo-200">
                     {celebrationToast.amountLabel}
                   </span>
                 )}
@@ -1152,8 +1148,8 @@ export default function GroupDetailsPage() {
               <X className="h-4 w-4" />
             </button>
           </div>
-          <div className="h-1 w-full bg-indigo-100 dark:bg-indigo-950">
-            <div className="animate-toast-progress h-full bg-indigo-500" />
+          <div className="h-1 w-full bg-[#e6f7f1] dark:bg-indigo-950">
+            <div className="animate-toast-progress h-full bg-[#e6f7f1]0" />
           </div>
         </div>
       )}
@@ -1171,7 +1167,7 @@ export default function GroupDetailsPage() {
             className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
               alertBanner.type === "error"
                 ? "border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-200"
-                : "border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200"
+                : "border-indigo-300 bg-[#e6f7f1] text-indigo-800 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200"
             }`}
           >
             <div className="flex items-center gap-2">
@@ -1188,41 +1184,47 @@ export default function GroupDetailsPage() {
           </div>
         )}
 
-        {/* COMPACT MODERN GRADIENT GROUP BANNER */}
-        <section className="relative -mx-3 -mt-3 overflow-hidden rounded-b-3xl bg-gradient-to-br from-purple-700 via-purple-800 to-indigo-900 px-3.5 pt-2.5 pb-3.5 text-white shadow-md sm:mx-0 sm:mt-0 sm:rounded-3xl sm:p-5">
-          <div className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-12 -left-10 h-32 w-32 rounded-full bg-indigo-400/20 blur-2xl" />
-
-          {/* MOBILE INTEGRATED TOP BAR (COMPACT, HIDDEN ON DESKTOP) */}
-          <div className="relative mb-2.5 flex items-center justify-between gap-2 lg:hidden">
-            <Link
-              to="/group"
-              aria-label="Back to groups"
-              className="inline-flex h-8 items-center gap-1 rounded-full bg-white/15 px-2.5 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Groups</span>
-            </Link>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(`${window.location.origin}/join/${group.id}`);
-                  setCopiedLink(true);
-                  setTimeout(() => setCopiedLink(false), 2000);
-                }}
-                className="inline-flex h-8 items-center gap-1 rounded-full bg-white/15 px-2.5 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25 cursor-pointer"
+        {/* CLEAN EDITORIAL GROUP HEADER (MATCHING REFERENCE) */}
+        <section className="space-y-3">
+          {/* MOBILE INTEGRATED TOP BAR (HIDDEN ON DESKTOP) */}
+          <div className="flex items-center justify-between gap-2 lg:hidden">
+            <div className="flex min-w-0 items-center gap-2">
+              <Link
+                to="/group"
+                aria-label="Back to groups"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
               >
-                {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Link2 className="h-3.5 w-3.5" />}
-                <span>{copiedLink ? "Copied" : "Invite"}</span>
-              </button>
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
+              <div className="min-w-0">
+                <h2 className="truncate font-display text-lg font-extrabold tracking-tight text-[#0f2924] dark:text-white">
+                  {group.name}
+                </h2>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                  {membersList.length} {membersList.length === 1 ? "person" : "people"} ·{" "}
+                  {group.type === "CUSTOM" && group.customTypeLabel ? group.customTypeLabel : group.type}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span className="rounded-full bg-[#0f2924] px-2.5 py-1 text-[11px] font-bold text-white dark:bg-emerald-500/20 dark:text-emerald-300">
+                {currencyCode}
+              </span>
+              <Link
+                to={`/groups/${group.id}/analytics`}
+                state={{ group }}
+                aria-label="Group charts and insights"
+                className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-emerald-200/80 bg-[#e6f7f1] text-[#0f2924] shadow-2xs transition hover:brightness-95 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+              </Link>
               <button
                 type="button"
                 onClick={handleGenerateShareToken}
                 disabled={generatingToken}
                 aria-label="Share group"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-xs transition hover:bg-white/25 cursor-pointer disabled:opacity-50"
+                className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer disabled:opacity-50"
               >
                 <Share2 className="h-3.5 w-3.5" />
               </button>
@@ -1230,112 +1232,24 @@ export default function GroupDetailsPage() {
                 type="button"
                 onClick={toggleTheme}
                 aria-label="Toggle dark mode"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-xs transition hover:bg-white/25 cursor-pointer"
+                className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
               >
-                {darkMode ? <Sun className="h-3.5 w-3.5 text-amber-300" /> : <Moon className="h-3.5 w-3.5" />}
+                {darkMode ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5" />}
               </button>
             </div>
           </div>
 
-          <div className="relative flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15 backdrop-blur-md sm:h-12 sm:w-12">
-                {group.type === "TRIP" ? (
-                  <Plane className="h-5 w-5 text-white" />
-                ) : group.type === "ROOMMATE" ? (
-                  <Home className="h-5 w-5 text-white" />
-                ) : group.type === "FRIENDS" ? (
-                  <Users className="h-5 w-5 text-white" />
-                ) : (
-                  <ListChecks className="h-5 w-5 text-white" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <h2 className="truncate font-display text-lg font-extrabold tracking-tight text-white sm:text-2xl">
-                  {group.name}
-                </h2>
-                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-purple-100/90">
-                  <span className="inline-flex items-center gap-1 font-semibold">
-                    <Users className="h-3 w-3" />
-                    {membersList.length} {membersList.length === 1 ? "person" : "people"}
-                  </span>
-                  <span>·</span>
-                  <span className="font-semibold">
-                    {group.type === "CUSTOM" && group.customTypeLabel ? group.customTypeLabel : group.type}
-                  </span>
-                  {expensesList.length > 0 && (() => {
-                    const catTotals: Record<string, number> = {};
-                    expensesList.forEach((e) => {
-                      catTotals[e.category || "Other"] = (catTotals[e.category || "Other"] || 0) + e.totalAmount;
-                    });
-                    const top = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
-                    return top ? (
-                      <>
-                        <span>·</span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white">
-                          <Sparkles className="h-2.5 w-2.5 text-amber-300" />
-                          Top: {top[0]}
-                        </span>
-                      </>
-                    ) : null;
-                  })()}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 rounded-2xl border border-white/15 bg-black/20 px-3 py-2 backdrop-blur-md sm:min-w-[270px]">
-              <div className="flex items-center gap-4">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-purple-200/80">
-                    Total
-                  </p>
-                  <p className="font-display text-sm font-extrabold tabular-nums text-white sm:text-base">
-                    {formatINR(totalGroupSpend, currencyCode)}
-                  </p>
-                </div>
-                <div className="border-l border-white/15 pl-4">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-purple-200/80">
-                    Your Share
-                  </p>
-                  <p className="font-display text-sm font-extrabold tabular-nums text-white sm:text-base">
-                    {formatINR(myPersonalGroupSpend, currencyCode)}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  const status =
-                    Math.abs(myNetBalance) < 0.01
-                      ? "All settled up"
-                      : myNetBalance > 0
-                        ? `You will receive ${formatINR(myNetBalance, currencyCode)}`
-                        : `You need to give ${formatINR(Math.abs(myNetBalance), currencyCode)}`;
-                  navigator.clipboard?.writeText(
-                    `${group.name} | Total: ${formatINR(totalGroupSpend, currencyCode)} | Your share: ${formatINR(myPersonalGroupSpend, currencyCode)} | ${status}`,
-                  );
-                  setCopiedSummary(true);
-                  setTimeout(() => setCopiedSummary(false), 2000);
-                }}
-                title="Copy group summary"
-                className="flex h-8 shrink-0 items-center gap-1 rounded-xl bg-white/15 px-2.5 text-[11px] font-bold text-white transition hover:bg-white/25 cursor-pointer"
-              >
-                {copiedSummary ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
-                <span>{copiedSummary ? "Copied" : "Copy"}</span>
-              </button>
-            </div>
-          </div>
-
+          {/* BUDGET SOFT MINT BANNER */}
           {group.budget && group.budget > 0 && (
-            <div className="relative mt-2.5 rounded-2xl border border-white/15 bg-black/20 px-3 py-2 backdrop-blur-md">
+            <div className="animate-page-enter rounded-2xl border border-emerald-200/60 bg-[#e6f7f1] p-3.5 dark:border-emerald-900/40 dark:bg-emerald-950/30">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-purple-100">
-                  <Wallet className="h-3.5 w-3.5 text-purple-200" />
+                <span className="inline-flex items-center gap-1.5 font-bold text-[#0f2924] dark:text-emerald-200">
+                  <Wallet className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                   Group Budget ({formatINR(group.budget, currencyCode)})
                 </span>
                 <span
-                  className={`font-bold tabular-nums ${
-                    totalGroupSpend > group.budget ? "text-rose-300" : "text-emerald-300"
+                  className={`font-extrabold tabular-nums ${
+                    totalGroupSpend > group.budget ? "text-rose-600 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-300"
                   }`}
                 >
                   {totalGroupSpend > group.budget
@@ -1343,93 +1257,228 @@ export default function GroupDetailsPage() {
                     : `${formatINR(group.budget - totalGroupSpend, currencyCode)} left`}
                 </span>
               </div>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/15">
+              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/80 dark:bg-zinc-800">
                 <div
-                  className={`h-full rounded-full transition-all ${
-                    totalGroupSpend > group.budget ? "bg-rose-400" : "bg-emerald-400"
+                  className={`animate-bar-grow h-full rounded-full ${
+                    totalGroupSpend > group.budget ? "bg-rose-500" : "bg-emerald-500"
                   }`}
                   style={{ width: `${Math.min(100, Math.round((totalGroupSpend / group.budget) * 100))}%` }}
                 />
               </div>
             </div>
           )}
+
+          {/* SPENDING CARD (MATCHING REFERENCE IMAGE 2) */}
+          <div className="animate-receipt-drop overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex items-center justify-between px-4 pt-3.5 pb-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Total Expenses
+                </p>
+                <p className="mt-0.5 font-display text-2xl font-extrabold tabular-nums text-[#0f2924] sm:text-3xl dark:text-white">
+                  {formatINR(totalGroupSpend, currencyCode)}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const headers = ["Type", "Date", "Title/Parties", "Category", "Amount", "Status"];
+                    const expRows = expensesList.map((e) => [
+                      "Expense",
+                      e.date || "",
+                      `"${(e.title || "").replace(/"/g, '""')}"`,
+                      e.category || "Other",
+                      String(e.totalAmount),
+                      e.isSettled ? "Settled" : "Unsettled",
+                    ]);
+                    const setRows = settlementsList.map((s) => [
+                      "Settlement",
+                      s.completedAt || "",
+                      `"${s.from} -> ${s.to}"`,
+                      s.method || "UPI",
+                      String(s.amount),
+                      "Settled",
+                    ]);
+                    const csv = [headers, ...expRows, ...setRows].map((r) => r.join(",")).join("\n");
+                    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `${group.name.replace(/[^a-z0-9]/gi, "_")}_statement.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  title="Export Group Statement CSV"
+                  className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200 bg-[#f8f7f4] px-3 text-[11px] font-bold text-[#0f2924] transition hover:bg-[#e6f7f1] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>CSV</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 border-t border-slate-100 dark:border-zinc-800">
+              <div className="bg-[#e6f7f1]/70 px-4 py-3 dark:bg-emerald-950/30">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 dark:text-emerald-300/80">
+                  Your Share
+                </p>
+                <p className="mt-0.5 font-display text-base font-extrabold tabular-nums text-[#0f2924] dark:text-white">
+                  {formatINR(myPersonalGroupSpend, currencyCode)}
+                </p>
+              </div>
+              <div className="border-l border-slate-100 bg-[#ede9fe]/70 px-4 py-3 dark:border-zinc-800 dark:bg-purple-950/30">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-800/80 dark:text-purple-300/80">
+                  Others Share
+                </p>
+                <p className="mt-0.5 font-display text-base font-extrabold tabular-nums text-purple-900 dark:text-purple-200">
+                  {formatINR(Math.max(0, totalGroupSpend - myPersonalGroupSpend), currencyCode)}
+                </p>
+              </div>
+            </div>
+          </div>
         </section>
 
-        {/* OVERALL GROUP BALANCE + INDENTED MEMBER LINES */}
-        <section className="space-y-2">
-          {Math.abs(myNetBalance) < 0.01 ? (
-            <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/80 px-3.5 py-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/30">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
-                <Check className="h-3.5 w-3.5 stroke-[3]" />
-              </span>
-              <p className="font-display text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                All settled up in this group
-              </p>
-            </div>
-          ) : myNetBalance > 0 ? (
-            <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
-                <Check className="h-3.5 w-3.5 stroke-[3]" />
-              </span>
-              <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
-                You will receive{" "}
-                <span className="tabular-nums text-emerald-600 dark:text-emerald-400">
-                  {formatINR(myNetBalance, currencyCode)}
-                </span>{" "}
-                overall
-              </p>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2.5 rounded-2xl border border-orange-200/80 bg-orange-50/60 px-3.5 py-2.5 dark:border-orange-900/50 dark:bg-orange-950/20">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white">
-                <Scale className="h-3.5 w-3.5" />
-              </span>
-              <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
-                You need to give{" "}
-                <span className="tabular-nums text-orange-600 dark:text-orange-400">
-                  {formatINR(Math.abs(myNetBalance), currencyCode)}
-                </span>{" "}
-                overall
-              </p>
+        {/* COMPACT ALL SETTLED UP BAR */}
+        <section className="space-y-2.5">
+          {Math.abs(myNetBalance) < 0.01 && (
+            <div className="animate-receipt-drop flex items-center justify-between gap-2 rounded-2xl border border-emerald-200/70 bg-[#e6f7f1] px-3.5 py-2 dark:border-emerald-900/40 dark:bg-emerald-950/30">
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0f2924] text-white dark:bg-emerald-500 dark:text-zinc-950">
+                  <Check className="h-3.5 w-3.5 stroke-[3]" />
+                </span>
+                <p className="font-display text-xs font-extrabold text-[#0f2924] sm:text-sm dark:text-emerald-200">
+                  All settled up
+                </p>
+              </div>
+              <div className="flex items-center -space-x-1.5">
+                {membersList.slice(0, 4).map((m, idx) => {
+                  const circleColors = [
+                    "bg-emerald-200 text-emerald-900",
+                    "bg-orange-200 text-orange-900",
+                    "bg-teal-200 text-teal-900",
+                    "bg-amber-200 text-amber-900",
+                  ];
+                  return (
+                    <span
+                      key={m.id}
+                      title={m.isCurrentUser ? "You" : m.name}
+                      className={`flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#e6f7f1] font-display text-[10px] font-extrabold dark:border-zinc-900 ${circleColors[idx % circleColors.length]}`}
+                    >
+                      {m.name.charAt(0).toUpperCase()}
+                    </span>
+                  );
+                })}
+              </div>
             </div>
           )}
 
-          {pendingTransfers.filter((t) => t.fromId === currentUserMemberId || t.toId === currentUserMemberId).length > 0 && (
-            <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-1 text-xs text-slate-600 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-              {pendingTransfers
-                .filter((t) => t.fromId === currentUserMemberId || t.toId === currentUserMemberId)
-                .map((t, idx) => {
-                  const isYouOwe = t.fromId === currentUserMemberId;
+          {/* PASTEL SUMMARY TILES */}
+          {expensesList.length > 0 && (() => {
+            const avgExpense = totalGroupSpend / Math.max(1, expensesList.length);
+
+            return (
+              <div className="grid grid-cols-3 gap-2">
+                <div className="rounded-2xl bg-[#e6f7f1] p-3 dark:bg-emerald-950/40">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 dark:text-emerald-300/80">
+                    Total Spent
+                  </p>
+                  <p className="mt-1 font-display text-sm font-extrabold tabular-nums text-slate-900 dark:text-white">
+                    {formatINR(totalGroupSpend, currencyCode)}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-[#f1f5f9] p-3 dark:bg-zinc-800/80">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300/80">
+                    Expenses
+                  </p>
+                  <p className="mt-1 font-display text-sm font-extrabold tabular-nums text-[#0f2924] dark:text-white">
+                    {expensesList.length} {expensesList.length === 1 ? "bill" : "bills"}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-[#ffedd5] p-3 dark:bg-orange-950/40">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-orange-800/80 dark:text-orange-300/80">
+                    Avg / Bill
+                  </p>
+                  <p className="mt-1 font-display text-sm font-extrabold tabular-nums text-slate-900 dark:text-white">
+                    {formatINR(avgExpense, currencyCode)}
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
+
+          {membersList.some((m) => Math.abs(m.netBalance) > 0.009) && (
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                  Member Balances
+                </p>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-extrabold tabular-nums sm:text-[13px] ${
+                    myNetBalance > 0.009
+                      ? "bg-[#e6f7f1] text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                      : myNetBalance < -0.009
+                        ? "bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300"
+                        : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300"
+                  }`}
+                >
+                  Total:{" "}
+                  {myNetBalance > 0.009
+                    ? `+${formatINR(myNetBalance, currencyCode)}`
+                    : myNetBalance < -0.009
+                      ? `-${formatINR(Math.abs(myNetBalance), currencyCode)}`
+                      : formatINR(0, currencyCode)}
+                </span>
+              </div>
+              <div className="divide-y divide-slate-100 dark:divide-zinc-800">
+                {membersList.map((m) => {
+                  const isReceiver = m.netBalance > 0.009;
+                  const isGiver = m.netBalance < -0.009;
+                  const label = m.isCurrentUser ? `${m.name} (You)` : m.name;
+                  const statusText = isReceiver
+                    ? `Will receive ${formatINR(m.netBalance, currencyCode)}`
+                    : isGiver
+                      ? `Needs to give ${formatINR(Math.abs(m.netBalance), currencyCode)}`
+                      : "Settled up";
                   return (
-                    <div key={idx} className="flex items-center justify-between gap-2 py-2">
-                      <span className="truncate">
-                        {isYouOwe ? `You need to give ${t.toName}` : `You will receive from ${t.fromName}`}
-                      </span>
+                    <div key={m.id} className="flex flex-nowrap items-center justify-between gap-2 py-2 text-[13px]">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e6f7f1] font-display text-[11px] font-extrabold text-[#0f2924] dark:bg-emerald-950/70 dark:text-emerald-300">
+                          {m.name.charAt(0).toUpperCase()}
+                        </span>
+                        <span className="truncate font-semibold text-slate-800 dark:text-zinc-200">
+                          {label}
+                        </span>
+                      </div>
                       <span
-                        className={`shrink-0 font-bold tabular-nums ${
-                          isYouOwe
-                            ? "text-orange-600 dark:text-orange-400"
-                            : "text-emerald-600 dark:text-emerald-400"
+                        className={`shrink-0 whitespace-nowrap font-bold tabular-nums ${
+                          isReceiver
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : isGiver
+                              ? "text-orange-600 dark:text-orange-400"
+                              : "text-slate-500 dark:text-zinc-400"
                         }`}
                       >
-                        {formatINR(t.amount, currencyCode)}
+                        {statusText}
                       </span>
                     </div>
                   );
                 })}
+              </div>
             </div>
           )}
+
         </section>
 
-        {/* HORIZONTAL ACTION PILLS (MATCHING SCREENSHOT 2) */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:hidden">
+        {/* HORIZONTAL ACTION PILLS (NO SCROLLBAR) */}
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 lg:hidden">
           <button
             type="button"
             onClick={() => setMobileTab("EXPENSES")}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
               mobileTab === "EXPENSES"
-                ? "border-purple-700 bg-purple-700 text-white shadow-2xs"
-                : "border-slate-200 bg-white text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                ? "border-[#0f2924] bg-[#0f2924] text-white shadow-2xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950"
+                : "border-slate-200 bg-white text-[#0f2924] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
             }`}
           >
             <Receipt className="h-3.5 w-3.5" />
@@ -1438,10 +1487,10 @@ export default function GroupDetailsPage() {
           <button
             type="button"
             onClick={() => setMobileTab("SETTLE")}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
               mobileTab === "SETTLE"
-                ? "border-purple-700 bg-purple-700 text-white shadow-2xs"
-                : "border-slate-200 bg-white text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                ? "border-[#0f2924] bg-[#0f2924] text-white shadow-2xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950"
+                : "border-slate-200 bg-white text-[#0f2924] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
             }`}
           >
             <Scale className="h-3.5 w-3.5" />
@@ -1450,18 +1499,26 @@ export default function GroupDetailsPage() {
           <button
             type="button"
             onClick={() => setMobileTab("MEMBERS")}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
               mobileTab === "MEMBERS"
-                ? "border-purple-700 bg-purple-700 text-white shadow-2xs"
-                : "border-slate-200 bg-white text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                ? "border-[#0f2924] bg-[#0f2924] text-white shadow-2xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950"
+                : "border-slate-200 bg-white text-[#0f2924] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
             }`}
           >
             <Users className="h-3.5 w-3.5" />
             <span>Members ({membersList.length})</span>
           </button>
           <Link
+            to={`/groups/${group.id}/analytics`}
+            state={{ group }}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-[#e6f7f1] px-4 py-1.5 text-xs font-bold text-[#0f2924] dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+          >
+            <BarChart3 className="h-3.5 w-3.5" />
+            <span>Charts</span>
+          </Link>
+          <Link
             to={`/expenses?groupId=${group.id}`}
-            className="shrink-0 rounded-full border border-purple-200 bg-purple-50 px-4 py-1.5 text-xs font-bold text-purple-700 dark:border-purple-800 dark:bg-purple-950/50 dark:text-purple-300"
+            className="shrink-0 rounded-full border border-emerald-200 bg-[#e6f7f1] px-4 py-1.5 text-xs font-bold text-[#0f2924] dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
           >
             + Add expense
           </Link>
@@ -1489,7 +1546,12 @@ export default function GroupDetailsPage() {
             onSearchChange={setSearchExpense}
             onOpenFilterModal={openFilterModal}
             onResetFilters={resetAllFilters}
-            onEditExpense={setEditingExpense}
+            onEditExpense={(exp) =>
+              navigate(
+                `/expenses?groupId=${encodeURIComponent(group.id)}&editExpenseId=${encodeURIComponent(exp.id)}`,
+                { state: { editExpense: exp } },
+              )
+            }
             onDeleteExpense={handleDeleteExpense}
             deletingExpenseId={deletingExpenseId}
             onToggleExpenseSettled={handleToggleExpenseSettled}
@@ -1504,6 +1566,7 @@ export default function GroupDetailsPage() {
               membersList={membersList}
               pendingTransfers={pendingTransfers}
               formatINR={formatINR}
+              onCloseMobile={() => setMobileTab("EXPENSES")}
               onError={(text) => setAlertBanner({ type: "error", text })}
               onApplySettlement={applySettlement}
             />
@@ -1513,7 +1576,7 @@ export default function GroupDetailsPage() {
               <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-5 dark:border-zinc-800 dark:bg-zinc-900">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300">
                       <Users className="h-4 w-4" />
                     </span>
                     <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
@@ -1524,7 +1587,7 @@ export default function GroupDetailsPage() {
                     <button
                       type="button"
                       onClick={() => setMembersModalOpen(true)}
-                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-purple-700 px-3.5 text-xs font-bold text-white shadow-2xs transition hover:bg-purple-800 cursor-pointer"
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#0f2924] px-3.5 text-xs font-bold text-white shadow-2xs transition hover:brightness-110 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
                     >
                       <UserPlus className="h-3.5 w-3.5" />
                       <span>Manage</span>
@@ -1538,7 +1601,7 @@ export default function GroupDetailsPage() {
                     return (
                       <div key={m.id} className="flex items-center justify-between gap-2.5 py-2.5">
                         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-purple-100 to-indigo-100 font-display text-xs font-extrabold text-purple-800 dark:from-purple-950 dark:to-indigo-950 dark:text-purple-200">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e6f7f1] font-display text-xs font-extrabold text-[#0f2924] dark:bg-emerald-950/70 dark:text-emerald-300">
                             {m.name.charAt(0).toUpperCase()}
                           </span>
                           <div className="min-w-0 flex-1">
@@ -1546,14 +1609,14 @@ export default function GroupDetailsPage() {
                               <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
                                 {m.isCurrentUser ? `${m.name} (You)` : m.name}
                               </span>
-                              {m.role === "ADMIN" && <Shield className="h-3.5 w-3.5 shrink-0 text-purple-600 dark:text-purple-400" />}
+                              {m.role === "ADMIN" && <Shield className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
                             </div>
                             <p className="truncate text-xs text-slate-500 dark:text-zinc-400">{m.email}</p>
 
                             {(stats.paidOut > 0 || stats.received > 0) && (
                               <div className="mt-1 flex flex-wrap gap-1.5">
                                 {stats.paidOut > 0 && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 px-2 py-0.5 text-[11px] font-bold text-purple-700 tabular-nums dark:bg-purple-950/60 dark:text-purple-300">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f7f1] px-2 py-0.5 text-[11px] font-bold text-[#0f2924] tabular-nums dark:bg-emerald-950/60 dark:text-emerald-300">
                                     Paid {formatINR(stats.paidOut, currencyCode)}
                                   </span>
                                 )}
@@ -1569,7 +1632,7 @@ export default function GroupDetailsPage() {
 
                         <div className="shrink-0 text-right">
                           <span
-                            className={`text-xs font-extrabold tabular-nums sm:text-sm ${
+                            className={`whitespace-nowrap text-xs font-extrabold tabular-nums sm:text-sm ${
                               m.netBalance > 0.009
                                 ? "text-emerald-600 dark:text-emerald-400"
                                 : m.netBalance < -0.009
@@ -1578,10 +1641,10 @@ export default function GroupDetailsPage() {
                             }`}
                           >
                             {m.netBalance > 0.009
-                              ? `+${formatINR(m.netBalance, currencyCode)}`
+                              ? `Will receive ${formatINR(m.netBalance, currencyCode)}`
                               : m.netBalance < -0.009
-                                ? `-${formatINR(Math.abs(m.netBalance), currencyCode)}`
-                                : "Settled"}
+                                ? `Needs to give ${formatINR(Math.abs(m.netBalance), currencyCode)}`
+                                : "Settled up"}
                           </span>
                         </div>
                       </div>
@@ -1611,7 +1674,7 @@ export default function GroupDetailsPage() {
           <div className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-zinc-800">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#e6f7f1] text-[#0f2924] dark:bg-indigo-950 dark:text-indigo-300">
                   <SlidersHorizontal className="h-4 w-4" />
                 </div>
                 <div>
@@ -1647,7 +1710,7 @@ export default function GroupDetailsPage() {
                       onClick={() => setDraftStatus(item.id)}
                       className={`h-9 rounded-xl border text-xs font-bold transition cursor-pointer ${
                         draftStatus === item.id
-                          ? "border-indigo-600 bg-indigo-600 text-white"
+                          ? "border-[#0f2924] dark:border-emerald-500 bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 text-white"
                           : "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                       }`}
                     >
@@ -1678,7 +1741,7 @@ export default function GroupDetailsPage() {
                 </div>
 
                 {draftDateFilter === "CUSTOM" && (
-                  <div className="mt-2.5 grid grid-cols-2 gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 dark:border-indigo-800 dark:bg-indigo-950/30">
+                  <div className="mt-2.5 grid grid-cols-2 gap-2.5 rounded-xl border border-indigo-200 bg-[#e6f7f1]/50 p-3 dark:border-indigo-800 dark:bg-indigo-950/30">
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-200">From</label>
                       <input
@@ -1778,7 +1841,7 @@ export default function GroupDetailsPage() {
               <button
                 type="button"
                 onClick={applyFilterModal}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-5 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700 cursor-pointer"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 px-5 text-xs font-bold text-white shadow-xs transition hover:brightness-110 cursor-pointer"
               >
                 <Check className="h-4 w-4" />
                 Apply

@@ -4,13 +4,20 @@ const schema = require('../../db/schema');
 
 let client = null;
 
+function resolveDatabaseConfig() {
+  const configuredUrl = (config.turso.url || '').trim();
+  if (!configuredUrl) {
+    throw new Error('TURSO_DATABASE_URL is required in environment variables.');
+  }
+  return {
+    url: configuredUrl,
+    authToken: config.turso.authToken,
+  };
+}
+
 function getClient() {
   if (!client) {
-    const { url, authToken } = config.turso;
-    if (!url) {
-      throw new Error('TURSO_DATABASE_URL is required.');
-    }
-
+    const { url, authToken } = resolveDatabaseConfig();
     const isLocalFile = url.startsWith('file:');
     if (!isLocalFile && !authToken) {
       throw new Error('TURSO_AUTH_TOKEN is required for a remote Turso database.');
@@ -34,7 +41,8 @@ async function initializeDatabase(db = null) {
   const database = db || getClient();
 
   // Enable WAL mode for better concurrency with local SQLite
-  if (config.turso.url && config.turso.url.startsWith('file:')) {
+  const { url: resolvedUrl } = resolveDatabaseConfig();
+  if (resolvedUrl.startsWith('file:')) {
     await database.execute('PRAGMA journal_mode = WAL');
     await database.execute('PRAGMA busy_timeout = 5000');
   }

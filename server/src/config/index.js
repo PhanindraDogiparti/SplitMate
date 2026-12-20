@@ -1,8 +1,15 @@
 require('dotenv').config();
+const crypto = require('crypto');
+
+const nodeEnv = process.env.NODE_ENV || 'development';
+const jwtSecret = process.env.JWT_SECRET;
+if (!jwtSecret && nodeEnv === 'production') {
+  throw new Error('JWT_SECRET environment variable is required in production.');
+}
 
 module.exports = {
   port: process.env.PORT || 5001,
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   clientWebUrl: process.env.CLIENT_WEB_URL || 'http://localhost:5173',
 
   turso: {
@@ -11,7 +18,7 @@ module.exports = {
   },
 
   jwt: {
-    secret: process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-in-production',
+    secret: jwtSecret || crypto.randomBytes(32).toString('hex'),
     expiresIn: '7d',
   },
 

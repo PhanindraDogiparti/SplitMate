@@ -190,15 +190,15 @@ async function sendOTPEmail({ to, otp, purpose = 'login', name }) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
-<body style="margin: 0; padding: 20px; background: #f4f3ff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1f2937;">
+<body style="margin: 0; padding: 20px; background: #f8f7f4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1f2937;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
     <tr>
       <td align="center">
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 560px; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(79, 70, 229, 0.08);">
           <tr>
-            <td align="center" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); padding: 24px 16px;">
+            <td align="center" style="background: linear-gradient(135deg, #0f2924 0%, #7c3aed 100%); padding: 24px 16px;">
               <h1 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 700;">SplitMate</h1>
-              <p style="margin: 4px 0 0; color: #e0e7ff; font-size: 12px;">One-Time Verification Code</p>
+              <p style="margin: 4px 0 0; color: #d1fae5; font-size: 12px;">One-Time Verification Code</p>
             </td>
           </tr>
           <tr>
@@ -206,8 +206,8 @@ async function sendOTPEmail({ to, otp, purpose = 'login', name }) {
               <p style="margin: 0 0 12px; color: #4b5563; font-size: 14px;">
                 ${name ? `Hi ${escapeHtml(name)}, use` : 'Use'} this OTP to ${escapeHtml(action)}:
               </p>
-              <div style="background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 12px; padding: 18px; margin: 16px 0;">
-                <span style="font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #4f46e5; font-family: monospace;">${escapeHtml(otp)}</span>
+              <div style="background: #e6f7f1; border: 1px solid #a7f3d0; border-radius: 12px; padding: 18px; margin: 16px 0;">
+                <span style="font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #0f2924; font-family: monospace;">${escapeHtml(otp)}</span>
               </div>
               <p style="margin: 0; color: #6b7280; font-size: 12px;">
                 This OTP expires in ${escapeHtml(expiryMinutes)} minutes. If you didn&apos;t request this, ignore this email.
@@ -285,7 +285,7 @@ async function sendSplitSummaryEmail({
           <div style="font-weight: 600; color: #1f2937; font-size: 13px;">${escapeHtml(item.name)}</div>
           <div style="color: #6b7280; font-size: 11px;">${escapeHtml(item.metaLabel)}</div>
         </td>
-        <td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 700; color: #4f46e5; white-space: nowrap; font-size: 13px;">
+        <td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 700; color: #0f2924; white-space: nowrap; font-size: 13px;">
           ${escapeHtml(formatINR(item.amount, activeCurrency))}
         </td>
       </tr>
@@ -314,9 +314,9 @@ async function sendSplitSummaryEmail({
       <td align="center" style="padding: 20px 12px;">
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 560px; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(79, 70, 229, 0.08);">
           <tr>
-            <td align="center" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); padding: 24px 16px;">
+            <td align="center" style="background: linear-gradient(135deg, #0f2924 0%, #7c3aed 100%); padding: 24px 16px;">
               <h1 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">SplitMate</h1>
-              <p style="margin: 4px 0 0; color: #e0e7ff; font-size: 12px;">Expense Split Summary</p>
+              <p style="margin: 4px 0 0; color: #d1fae5; font-size: 12px;">Expense Split Summary</p>
             </td>
           </tr>
           <tr>
@@ -329,7 +329,7 @@ async function sendSplitSummaryEmail({
                   </td>
                 </tr>
                 <tr>
-                  <td style="padding: 14px 12px; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 12px; text-align: center;">
+                  <td style="padding: 14px 12px; background: #e6f7f1; border: 1px solid #a7f3d0; border-radius: 12px; text-align: center;">
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                       <tr>
                         <td style="padding: 2px 0;">
@@ -359,7 +359,7 @@ async function sendSplitSummaryEmail({
                 </tr>
                 <tr>
                   <td style="padding: 20px 0 6px 0; text-align: center;">
-                    <a href="${escapeHtml(reportUrl)}" style="display: inline-block; padding: 11px 24px; background: #4f46e5; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 13px; font-weight: 600;">
+                    <a href="${escapeHtml(reportUrl)}" style="display: inline-block; padding: 11px 24px; background: #0f2924; color: #ffffff; text-decoration: none; border-radius: 10px; font-size: 13px; font-weight: 600;">
                       View Full Details
                     </a>
                   </td>
@@ -419,13 +419,13 @@ async function sendWelcomeEmail({ to, name }) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
-<body style="margin: 0; padding: 20px; background: #f4f3ff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1f2937;">
+<body style="margin: 0; padding: 20px; background: #f8f7f4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1f2937;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
     <tr>
       <td align="center">
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 560px; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(79, 70, 229, 0.08);">
           <tr>
-            <td align="center" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); padding: 28px 16px;">
+            <td align="center" style="background: linear-gradient(135deg, #0f2924 0%, #7c3aed 100%); padding: 28px 16px;">
               <h1 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 700;">Welcome to SplitMate, ${safeName}!</h1>
             </td>
           </tr>
@@ -434,7 +434,7 @@ async function sendWelcomeEmail({ to, name }) {
               <p style="margin: 0 0 20px; color: #4b5563; font-size: 14px;">
                 Start splitting bills effortlessly with friends, roommates, and trip groups.
               </p>
-              <a href="${escapeHtml(baseUrl)}" style="display: inline-block; background: #4f46e5; color: #ffffff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: 600;">
+              <a href="${escapeHtml(baseUrl)}" style="display: inline-block; background: #0f2924; color: #ffffff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: 600;">
                 Get Started
               </a>
             </td>

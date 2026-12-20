@@ -53,6 +53,8 @@ const expenseSchema = z.object({
     return !Number.isNaN(Date.parse(value));
   }).optional(),
   notes: z.string().trim().max(2000).optional().default(''),
+  isRecurring: z.boolean().optional(),
+  hasReceiptPhoto: z.boolean().optional(),
   splits: z.array(z.object({
     memberId: z.string().min(1),
     amount: z.number().finite().min(0).max(100000000),

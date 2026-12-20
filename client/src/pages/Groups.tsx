@@ -424,18 +424,18 @@ export default function GroupsPage() {
   }
 
   const TILE_COLORS = [
-    "bg-rose-800",
-    "bg-slate-900",
-    "bg-purple-800",
-    "bg-indigo-900",
-    "bg-fuchsia-900",
+    "bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300",
+    "bg-[#ede9fe] text-purple-900 dark:bg-purple-950/50 dark:text-purple-300",
+    "bg-[#ffedd5] text-orange-900 dark:bg-orange-950/50 dark:text-orange-300",
+    "bg-[#d9f3ea] text-emerald-900 dark:bg-teal-950/60 dark:text-teal-300",
+    "bg-slate-100 text-[#0f2924] dark:bg-zinc-800 dark:text-zinc-200",
   ];
 
   return (
     <AppLayout
       title="Groups"
       headerActions={
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => {
@@ -443,7 +443,7 @@ export default function GroupsPage() {
               if (searchOpen) setSearchQuery("");
             }}
             aria-label="Search groups"
-            className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-600 lg:hover:bg-slate-100 lg:dark:text-zinc-300 lg:dark:hover:bg-zinc-800 cursor-pointer"
+            className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 lg:h-9 lg:w-9 lg:border-0 lg:bg-transparent lg:shadow-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 lg:dark:bg-transparent lg:dark:hover:bg-zinc-800 cursor-pointer"
           >
             {searchOpen ? <X className="h-4 w-4 lg:h-4.5 lg:w-4.5" /> : <Search className="h-4 w-4 lg:h-4.5 lg:w-4.5" />}
           </button>
@@ -451,7 +451,7 @@ export default function GroupsPage() {
             type="button"
             onClick={openCreateModal}
             aria-label="Create group"
-            className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-700 lg:hover:bg-purple-50 lg:hover:text-purple-700 lg:dark:text-zinc-200 lg:dark:hover:bg-purple-950/50 lg:dark:hover:text-purple-400 cursor-pointer"
+            className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 lg:h-9 lg:w-9 lg:border-0 lg:bg-transparent lg:shadow-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 lg:dark:bg-transparent lg:dark:hover:bg-zinc-800 cursor-pointer"
           >
             <UserPlus className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
           </button>
@@ -506,8 +506,8 @@ export default function GroupsPage() {
                 summary.netBalance < -0.01
                   ? "bg-orange-100 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400"
                   : summary.netBalance > 0.01
-                    ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400"
-                    : "bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-400"
+                    ? "bg-[#e6f7f1] text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
+                    : "bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-400"
               }`}
             >
               <Check className="h-4.5 w-4.5 stroke-[2.5]" />
@@ -544,8 +544,8 @@ export default function GroupsPage() {
               onClick={() => setShowCharts((prev) => !prev)}
               className={`inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-bold transition cursor-pointer ${
                 showCharts
-                  ? "border-purple-700 bg-purple-700 text-white"
-                  : "border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950/50 dark:text-purple-300"
+                  ? "border-[#0f2924] bg-[#0f2924] text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950"
+                  : "border-emerald-200 bg-[#e6f7f1] text-[#0f2924] hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
               }`}
             >
               <BarChart3 className="h-3.5 w-3.5" />
@@ -663,23 +663,21 @@ export default function GroupsPage() {
                 <div
                   key={group.id}
                   onClick={() => navigate(`/groups/${group.id}`)}
-                  className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs transition hover:border-purple-200 hover:bg-slate-50/40 active:scale-[0.995] dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-900/80 cursor-pointer"
+                  className="animate-page-enter overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xs transition hover:border-emerald-300 active:scale-[0.995] dark:border-zinc-800 dark:bg-zinc-900 cursor-pointer"
                 >
-                  <div className="flex items-start gap-3">
-                  {/* LEFT SOLID COLORED THUMBNAIL */}
+                  <div className="flex items-start gap-3 p-3.5">
+                  {/* LEFT CLEAN SOFT PASTEL ICON BADGE */}
                   <div
-                    className={`relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl ${tileColor} text-white`}
+                    className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border border-black/5 ${tileColor} dark:border-white/10`}
                   >
-                    <div className="absolute -top-3 -right-3 h-9 w-9 rounded-full bg-white/10" />
-                    <div className="absolute -bottom-4 -left-2 h-8 w-8 rotate-45 bg-black/15" />
-                    <TileIcon className="relative h-7.5 w-7.5 sm:h-6.5 sm:w-6.5 stroke-[1.8]" />
+                    <TileIcon className="h-6 w-6 stroke-[2]" />
                   </div>
 
                   {/* RIGHT GROUP DETAILS */}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h2 className="truncate font-display text-lg sm:text-base font-bold text-slate-900 dark:text-white">
+                        <h2 className="truncate font-display text-base font-extrabold text-[#0f2924] dark:text-white">
                           {group.name}
                         </h2>
                         <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
@@ -687,7 +685,7 @@ export default function GroupsPage() {
                             ? group.customTypeLabel
                             : TYPE_LABELS[group.type]}{" "}
                           · {group.members.length} {group.members.length === 1 ? "member" : "members"} · Total{" "}
-                          <span className="font-semibold tabular-nums text-slate-700 dark:text-zinc-300">
+                          <span className="font-bold tabular-nums text-[#0f2924] dark:text-zinc-200">
                             {formatCurrency(group.totalSpend, group.currency)}
                           </span>
                         </p>
@@ -701,7 +699,7 @@ export default function GroupsPage() {
                           }}
                           title={`Add expense to ${group.name}`}
                           aria-label={`Add expense to ${group.name}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-50 text-purple-700 hover:bg-purple-100 dark:bg-purple-950/60 dark:text-purple-300 cursor-pointer"
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e6f7f1] text-[#0f2924] hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -712,7 +710,7 @@ export default function GroupsPage() {
                             openEditModal(group);
                           }}
                           aria-label={`Edit ${group.name}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-purple-50 hover:text-purple-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:text-purple-400 cursor-pointer"
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f8f7f4] text-slate-600 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300 cursor-pointer"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -724,50 +722,20 @@ export default function GroupsPage() {
                           }}
                           disabled={shareState.loadingId === group.id}
                           aria-label={`Share ${group.name}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-purple-50 hover:text-purple-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:text-purple-400 cursor-pointer disabled:opacity-50"
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f8f7f4] text-slate-600 hover:bg-[#e6f7f1] hover:text-[#0f2924] dark:bg-zinc-800 dark:text-zinc-300 cursor-pointer disabled:opacity-50"
                         >
                           <Share2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
 
-                    {/* NET BALANCE STATUS LINE */}
-                    <div
-                      className={`mt-0.5 flex items-center gap-1.5 text-sm font-semibold tabular-nums ${
-                        myBalance > 0.01
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : myBalance < -0.01
-                            ? "text-orange-600 dark:text-orange-400"
-                            : "text-emerald-600 dark:text-emerald-400"
-                      }`}
-                    >
-                      {myBalance > 0.01 ? (
-                        <ArrowDownLeft className="h-4 w-4 shrink-0" />
-                      ) : myBalance < -0.01 ? (
-                        <ArrowUpRight className="h-4 w-4 shrink-0" />
-                      ) : (
-                        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
-                          <Check className="h-2.5 w-2.5 stroke-[3]" />
-                        </span>
-                      )}
-                      <span>
-                        {myBalance > 0.01
-                          ? `You will receive ${formatCurrency(myBalance, group.currency)}`
-                          : myBalance < -0.01
-                            ? `You need to give ${formatCurrency(Math.abs(myBalance), group.currency)}`
-                            : group.totalSpend === 0
-                              ? "No expenses"
-                              : "Settled up"}
-                      </span>
-                    </div>
-
                     {group.budget && group.budget > 0 && (
-                      <div className="mt-1.5 flex items-center gap-2 text-[11px] text-slate-500 dark:text-zinc-400">
-                        <Wallet className="h-3 w-3 shrink-0 text-purple-600 dark:text-purple-400" />
+                      <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-500 dark:text-zinc-400">
+                        <Wallet className="h-3 w-3 shrink-0 text-emerald-700 dark:text-emerald-400" />
                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
                           <div
-                            className={`h-full rounded-full ${
-                              group.totalSpend > group.budget ? "bg-rose-500" : "bg-purple-600"
+                            className={`animate-bar-grow h-full rounded-full ${
+                              group.totalSpend > group.budget ? "bg-rose-500" : "bg-emerald-600"
                             }`}
                             style={{ width: `${Math.min(100, Math.round((group.totalSpend / group.budget) * 100))}%` }}
                           />
@@ -780,35 +748,66 @@ export default function GroupsPage() {
                   </div>
                   </div>
 
-                  {/* PER-MEMBER SINGLE-LINE BREAKDOWN WITH DIVIDING LINES */}
-                  {visibleLines.length > 0 && (
-                    <div className="mt-2.5 divide-y divide-slate-100 border-t border-slate-100 pt-1 text-xs dark:divide-zinc-800 dark:border-zinc-800">
-                      {visibleLines.map((line) => (
-                        <div
-                          key={line.key}
-                          className="flex items-center justify-between gap-2 py-1.5"
-                        >
-                          <span className="truncate text-slate-600 dark:text-zinc-300">
-                            {line.text}
-                          </span>
-                          <span
-                            className={`shrink-0 font-bold tabular-nums ${
-                              line.positive
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-orange-600 dark:text-orange-400"
-                            }`}
-                          >
-                            {line.amount}
-                          </span>
-                        </div>
-                      ))}
-                      {extraCount > 0 && (
-                        <p className="pt-1.5 text-[11px] text-slate-400 dark:text-zinc-500">
-                          Plus {extraCount} other {extraCount === 1 ? "balance" : "balances"}
-                        </p>
+                  {/* TICKET FOOTER STRIP: NET BALANCE + PER-MEMBER SINGLE-LINE BREAKDOWN */}
+                  <div className="border-t border-dashed border-slate-200/80 bg-[#f8f7f4]/80 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-950/60">
+                    <div
+                      className={`flex flex-nowrap items-center gap-1.5 text-[13.5px] font-extrabold tabular-nums ${
+                        myBalance > 0.01
+                          ? "text-emerald-700 dark:text-emerald-400"
+                          : myBalance < -0.01
+                            ? "text-orange-600 dark:text-orange-400"
+                            : "text-[#0f2924] dark:text-emerald-300"
+                      }`}
+                    >
+                      {myBalance > 0.01 ? (
+                        <ArrowDownLeft className="h-4 w-4 shrink-0" />
+                      ) : myBalance < -0.01 ? (
+                        <ArrowUpRight className="h-4 w-4 shrink-0" />
+                      ) : (
+                        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
                       )}
+                      <span className="truncate">
+                        {myBalance > 0.01
+                          ? `You will receive ${formatCurrency(myBalance, group.currency)}`
+                          : myBalance < -0.01
+                            ? `You need to give ${formatCurrency(Math.abs(myBalance), group.currency)}`
+                            : group.totalSpend === 0
+                              ? "No expenses yet"
+                              : "Settled up"}
+                      </span>
                     </div>
-                  )}
+
+                    {visibleLines.length > 0 && (
+                      <div className="mt-1.5 divide-y divide-slate-200/60 border-t border-slate-200/60 pt-1 text-[13px] dark:divide-zinc-800 dark:border-zinc-800">
+                        {visibleLines.map((line) => (
+                          <div
+                            key={line.key}
+                            className="flex flex-nowrap items-center justify-between gap-2 py-1"
+                          >
+                            <span className="min-w-0 truncate text-slate-600 dark:text-zinc-300">
+                              {line.text}
+                            </span>
+                            <span
+                              className={`shrink-0 whitespace-nowrap font-bold tabular-nums ${
+                                line.positive
+                                  ? "text-emerald-700 dark:text-emerald-400"
+                                  : "text-orange-600 dark:text-orange-400"
+                              }`}
+                            >
+                              {line.amount}
+                            </span>
+                          </div>
+                        ))}
+                        {extraCount > 0 && (
+                          <p className="pt-1 text-[11px] text-slate-400 dark:text-zinc-500">
+                            Plus {extraCount} other {extraCount === 1 ? "balance" : "balances"}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -818,7 +817,7 @@ export default function GroupsPage() {
               <div className="mx-auto mt-5 flex max-w-xs flex-col items-center text-center">
                 <svg
                   viewBox="0 0 200 100"
-                  className="h-24 w-48 text-purple-600 dark:text-purple-400"
+                  className="h-24 w-48 text-emerald-600 dark:text-emerald-400"
                   fill="none"
                   aria-hidden="true"
                 >
@@ -831,7 +830,7 @@ export default function GroupsPage() {
                   <path d="M80 82c0-13 9-22 20-22s20 9 20 22" fill="currentColor" fillOpacity="0.85" />
                   <path d="M100 12v8M86 16l4 6M114 16l-4 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
                 </svg>
-                <p className="mt-1 font-display text-sm font-bold text-slate-900 dark:text-white">
+                <p className="mt-1 font-display text-sm font-extrabold text-[#0f2924] dark:text-white">
                   Split. Settle. Repeat.
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">
@@ -842,12 +841,12 @@ export default function GroupsPage() {
           </div>
         )}
 
-        {/* START A NEW GROUP PILL BUTTON (MATCHING REFERENCE) */}
+        {/* START A NEW GROUP PILL BUTTON */}
         <div className="flex justify-center pt-2 pb-4">
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 rounded-full border border-purple-300 bg-white px-5 py-2.5 text-xs font-bold text-purple-700 shadow-2xs transition hover:bg-purple-50 active:scale-95 dark:border-purple-700/60 dark:bg-zinc-900 dark:text-purple-300 dark:hover:bg-purple-950/40 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-full border border-[#0f2924]/20 bg-white px-5 py-2.5 text-xs font-bold text-[#0f2924] shadow-2xs transition hover:bg-[#e6f7f1] active:scale-95 dark:border-emerald-700/60 dark:bg-zinc-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40 cursor-pointer"
           >
             <UserPlus className="h-4 w-4" />
             <span>Start a new group</span>
@@ -967,7 +966,7 @@ export default function GroupsPage() {
                   setFilters(draftFilters);
                   setFilterModalOpen(false);
                 }}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white hover:bg-indigo-700 cursor-pointer"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0f2924] px-4 text-xs font-bold text-white hover:brightness-110 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
               >
                 <Check className="h-4 w-4" />
                 Apply
@@ -977,20 +976,20 @@ export default function GroupsPage() {
         </div>
       )}
 
-      {/* UNIFIED CREATE / EDIT GROUP MODAL (FULL PAGE ON MOBILE) */}
+      {/* UNIFIED CREATE / EDIT GROUP MODAL (EDITORIAL MINT FULL PAGE ON MOBILE) */}
       {modalMode && (
-        <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-white sm:items-center sm:bg-slate-950/50 sm:p-4 sm:backdrop-blur-xs dark:bg-zinc-900 sm:dark:bg-slate-950/50">
-          <div className="h-full w-full overflow-y-auto bg-white p-5 pb-24 sm:h-auto sm:max-h-[88dvh] sm:max-w-lg sm:rounded-3xl sm:border sm:border-slate-200 sm:pb-5 sm:shadow-2xl dark:bg-zinc-900 sm:dark:border-zinc-800">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-zinc-800">
+        <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-[#f8f7f4] sm:items-center sm:bg-slate-950/50 sm:p-4 sm:backdrop-blur-xs dark:bg-zinc-950 sm:dark:bg-slate-950/50">
+          <div className="animate-page-enter h-full w-full overflow-y-auto bg-[#f8f7f4] pb-24 sm:h-auto sm:max-h-[88dvh] sm:max-w-lg sm:rounded-3xl sm:border sm:border-slate-200 sm:bg-white sm:pb-5 sm:shadow-2xl dark:bg-zinc-950 sm:dark:border-zinc-800 sm:dark:bg-zinc-900">
+            <div className="flex items-center justify-between bg-[#e6f7f1] px-5 py-4 dark:border-b dark:border-zinc-800 dark:bg-zinc-900">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-400">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#0f2924] text-white dark:bg-emerald-500 dark:text-zinc-950">
                   {modalMode === "CREATE" ? <Users className="h-5 w-5" /> : <Pencil className="h-5 w-5" />}
                 </span>
                 <div>
-                  <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                  <h3 className="font-display text-lg font-extrabold text-[#0f2924] dark:text-white">
                     {modalMode === "CREATE" ? "Create New Group" : "Edit Group"}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  <p className="text-xs font-medium text-slate-600 dark:text-zinc-400">
                     {modalMode === "CREATE" ? "Split bills & track budgets together" : "Update group details"}
                   </p>
                 </div>
@@ -998,38 +997,39 @@ export default function GroupsPage() {
               <button
                 type="button"
                 onClick={() => setModalMode(null)}
-                className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#0f2924] shadow-2xs hover:bg-slate-100 dark:bg-zinc-800 dark:text-zinc-300 cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4.5 w-4.5" />
               </button>
             </div>
 
+            <div className="p-5">
             {formError && (
-              <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">
+              <div className="mb-4 flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <p>{formError}</p>
               </div>
             )}
 
-            <form onSubmit={handleFormSubmit} className="mt-5 space-y-4">
+            <form onSubmit={handleFormSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label className="block text-xs font-bold text-[#0f2924] dark:text-zinc-300">
                   Group Name
                 </label>
                 <div className="relative mt-1.5">
-                  <FolderKanban className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <FolderKanban className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-emerald-700 dark:text-emerald-400" />
                   <input
                     required
                     placeholder="e.g. Manali Winter Trip"
                     value={formState.name}
                     onChange={(e) => setFormState((p) => ({ ...p, name: e.target.value }))}
-                    className="h-11 w-full rounded-2xl border border-slate-200 bg-slate-50/60 pr-3.5 pl-10 text-sm font-medium outline-none focus:border-purple-600 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950 dark:focus:bg-zinc-900"
+                    className="h-11 w-full rounded-2xl border border-slate-200 bg-white pr-3.5 pl-10 text-sm font-medium outline-none focus:border-[#0f2924] dark:border-zinc-800 dark:bg-zinc-900"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                <label className="block text-xs font-bold text-[#0f2924] dark:text-zinc-300">
                   Group Type
                 </label>
                 <div className="mt-1.5 grid grid-cols-4 gap-2">
@@ -1047,10 +1047,10 @@ export default function GroupsPage() {
                         key={value}
                         type="button"
                         onClick={() => setFormState((p) => ({ ...p, type: value }))}
-                        className={`flex flex-col items-center justify-center gap-1 rounded-2xl border py-2.5 text-xs font-semibold transition cursor-pointer ${
+                        className={`flex flex-col items-center justify-center gap-1 rounded-2xl border py-2.5 text-xs font-bold transition cursor-pointer ${
                           active
-                            ? "border-purple-600 bg-purple-50 text-purple-700 dark:border-purple-500 dark:bg-purple-950/60 dark:text-purple-300"
-                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400"
+                            ? "border-[#0f2924] bg-[#0f2924] text-white shadow-2xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950"
+                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400"
                         }`}
                       >
                         <Icon className="h-4 w-4" />
@@ -1063,13 +1063,13 @@ export default function GroupsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                  <label className="block text-xs font-bold text-[#0f2924] dark:text-zinc-300">
                     Currency
                   </label>
                   <select
                     value={formState.currency}
                     onChange={(e) => setFormState((p) => ({ ...p, currency: e.target.value }))}
-                    className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200 bg-slate-50/60 px-3.5 text-sm font-medium outline-none focus:border-purple-600 focus:bg-white dark:border-zinc-800 dark:bg-zinc-950"
+                    className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200 bg-white px-3.5 text-sm font-medium outline-none focus:border-[#0f2924] dark:border-zinc-800 dark:bg-zinc-900"
                   >
                     <option value="INR">INR (₹)</option>
                     <option value="USD">USD ($)</option>
@@ -1171,7 +1171,7 @@ export default function GroupsPage() {
                 <button
                   type="submit"
                   disabled={formSubmitting}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-2xl bg-[#0f2924] px-6 text-sm font-bold text-white shadow-sm hover:brightness-110 disabled:opacity-60 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
                 >
                   {formSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   {formSubmitting
@@ -1184,6 +1184,7 @@ export default function GroupsPage() {
                 </button>
               </div>
             </form>
+            </div>
           </div>
         </div>
       )}

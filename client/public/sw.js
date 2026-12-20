@@ -1,6 +1,6 @@
 /* SplitMate Service Worker — Offline Caching & Push Notifications */
 
-const STATIC_CACHE = "splitmate-static-v1";
+const STATIC_CACHE = "splitmate-static-v3";
 const ASSET_CACHE = "splitmate-assets-v1";
 const API_CACHE = "splitmate-api-v1";
 
@@ -19,7 +19,9 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(STATIC_CACHE)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) =>
+        Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(url))),
+      )
       .then(() => self.skipWaiting()),
   );
 });

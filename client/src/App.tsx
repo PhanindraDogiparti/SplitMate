@@ -31,30 +31,26 @@ export function App() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-gradient-to-br from-purple-700 via-purple-800 to-indigo-900 px-6 text-white">
-          <div className="relative flex h-20 w-20 items-center justify-center">
-            <span className="absolute inset-0 animate-ping rounded-3xl bg-white/20" />
-            <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-white/25 bg-white/15 shadow-xl backdrop-blur-md">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-8 w-8 text-white"
-              >
-                <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
-                <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
-              </svg>
+        <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-gradient-to-br from-[#d9f3ea] via-[#f8f7f4] to-[#e6f7f1] px-6 text-[#0f2924] dark:from-zinc-950 dark:via-zinc-900 dark:to-emerald-950/40 dark:text-white">
+          <div className="animate-receipt-drop flex flex-col items-center">
+            <div className="relative">
+              <span className="absolute -inset-2 animate-pulse rounded-3xl bg-emerald-400/25 blur-md" />
+              <img
+                src="/favicon.svg"
+                alt="SplitMate"
+                className="relative h-20 w-20 rounded-2xl shadow-xl"
+              />
             </div>
+            <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-[#0f2924] dark:text-white">
+              Split<span className="text-emerald-600 dark:text-emerald-400">Mate</span>
+            </h1>
+            <div className="mt-3 h-1.5 w-32 overflow-hidden rounded-full bg-slate-200/70 dark:bg-zinc-800">
+              <div className="animate-bar-grow h-full w-full rounded-full bg-[#0f2924] dark:bg-emerald-500" />
+            </div>
+            <p className="mt-2 text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
+              Preparing your bills &amp; balances...
+            </p>
           </div>
-          <h1 className="mt-5 font-display text-2xl font-extrabold tracking-tight text-white">
-            Split<span className="text-purple-200">Mate</span>
-          </h1>
-          <p className="mt-1.5 animate-pulse text-xs font-medium text-purple-100/85">
-            Loading your groups &amp; balances...
-          </p>
         </div>
       }
     >

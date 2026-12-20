@@ -36,18 +36,18 @@ const safeGroupName = String(groupName || 'SplitMate Group').replace(/</g, '&lt;
   <meta name="supported-color-schemes" content="light">
   <title>You've been added to ${safeGroupName} on SplitMate</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f4f3ff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e1b4b; -webkit-text-size-adjust: 100%;">
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f4f3ff; padding: 24px 12px;">
+<body style="margin: 0; padding: 0; background-color: #f8f7f4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #0f2924; -webkit-text-size-adjust: 100%;">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f8f7f4; padding: 24px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width: 560px; background-color: #ffffff; border: 1px solid #e0e7ff; border-radius: 24px; overflow: hidden; box-shadow: 0 12px 32px rgba(79, 70, 229, 0.08);">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width: 560px; background-color: #ffffff; border: 1px solid #d1fae5; border-radius: 24px; overflow: hidden; box-shadow: 0 12px 32px rgba(79, 70, 229, 0.08);">
           <!-- Top Violet / Indigo Header -->
           <tr>
-            <td style="background: linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%); padding: 28px 20px; text-align: center;">
+            <td style="background: linear-gradient(135deg, #0f2924 0%, #1c3238 100%); padding: 28px 20px; text-align: center;">
               <div style="display: inline-block; background-color: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 14px; padding: 8px 16px; margin-bottom: 12px;">
                 <span style="color: #ffffff; font-size: 18px; font-weight: 800; letter-spacing: -0.02em;">SplitMate</span>
               </div>
-              <p style="margin: 0; color: #e0e7ff; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;">
+              <p style="margin: 0; color: #d1fae5; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;">
                 Group Invitation
               </p>
               <h1 style="margin: 6px 0 0; color: #ffffff; font-size: 22px; font-weight: 800; line-height: 1.3;">
@@ -60,20 +60,20 @@ const safeGroupName = String(groupName || 'SplitMate Group').replace(/</g, '&lt;
           <tr>
             <td style="padding: 24px 20px;">
               <p style="margin: 0 0 18px; color: #475569; font-size: 14px;">
-                <strong style="color: #1e1b4b;">${safeInviterName}</strong> added you to a shared group on SplitMate so you can track expenses and settle up easily.
+                <strong style="color: #0f2924;">${safeInviterName}</strong> added you to a shared group on SplitMate so you can track expenses and settle up easily.
               </p>
 
               <!-- Group Highlight Card -->
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 16px; margin: 0 0 22px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #e6f7f1; border: 1px solid #a7f3d0; border-radius: 16px; margin: 0 0 22px;">
                 <tr>
                   <td style="padding: 18px;">
-                    <p style="margin: 0 0 4px; color: #6d28d9; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;">
+                    <p style="margin: 0 0 4px; color: #1c3238; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;">
                       Group Name${safeCurrency}
                     </p>
-                    <h2 style="margin: 0 0 8px; color: #1e1b4b; font-size: 18px; font-weight: 800; word-break: break-word;">
+                    <h2 style="margin: 0 0 8px; color: #0f2924; font-size: 18px; font-weight: 800; word-break: break-word;">
                       ${safeGroupName}
                     </h2>
-                    <p style="margin: 0; color: #5b21b6; font-size: 13px;">
+                    <p style="margin: 0; color: #047857; font-size: 13px;">
                       Added by <strong>${safeInviterName}</strong>
                     </p>
                   </td>
@@ -88,7 +88,7 @@ const safeGroupName = String(groupName || 'SplitMate Group').replace(/</g, '&lt;
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
                 <tr>
                   <td align="center">
-                    <a href="${groupUrl}" style="display: block; width: 100%; max-width: 260px; background-color: #4f46e5; color: #ffffff; text-align: center; padding: 14px 24px; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: 700; box-sizing: border-box;">
+                    <a href="${groupUrl}" style="display: block; width: 100%; max-width: 260px; background-color: #0f2924; color: #ffffff; text-align: center; padding: 14px 24px; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: 700; box-sizing: border-box;">
                       Open Group
                     </a>
                   </td>
@@ -98,7 +98,7 @@ const safeGroupName = String(groupName || 'SplitMate Group').replace(/</g, '&lt;
               <!-- Fallback Link -->
               <p style="margin: 18px 0 0; color: #94a3b8; font-size: 11px; text-align: center; word-break: break-all;">
                 Button not working? Copy this link:<br>
-                <a href="${groupUrl}" style="color: #6d28d9; text-decoration: underline;">${groupUrl}</a>
+                <a href="${groupUrl}" style="color: #1c3238; text-decoration: underline;">${groupUrl}</a>
               </p>
             </td>
           </tr>
@@ -106,7 +106,7 @@ const safeGroupName = String(groupName || 'SplitMate Group').replace(/</g, '&lt;
           <!-- Footer -->
           <tr>
             <td style="background-color: #faf8ff; border-top: 1px solid #ede9fe; padding: 16px 20px; text-align: center;">
-              <p style="margin: 0; color: #6d28d9; font-size: 12px; font-weight: 700;">
+              <p style="margin: 0; color: #1c3238; font-size: 12px; font-weight: 700;">
                 SplitMate • Smart Expense Splitting
               </p>
               <p style="margin: 4px 0 0; color: #64748b; font-size: 11px;">
