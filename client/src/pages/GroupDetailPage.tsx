@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   AlertCircle,
@@ -342,6 +343,18 @@ export default function GroupDetailsPage() {
   const [mobileTab, setMobileTab] = useState<MobileTab>("EXPENSES");
 
   useEffect(() => {
+    if (mobileTab === "EXPENSES") return;
+    window.history.pushState({ splitmateOverlay: mobileTab }, "");
+    const handlePopState = () => {
+      setMobileTab("EXPENSES");
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [mobileTab]);
+
+  useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, []);
@@ -486,6 +499,7 @@ export default function GroupDetailsPage() {
   const [draftSort, setDraftSort] = useState<ExpenseSortOption>("RECENT");
 
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [balancesExpanded, setBalancesExpanded] = useState(true);
   const [darkMode, setDarkMode] = useState<boolean>(() =>
     document.documentElement.classList.contains("dark") ||
     localStorage.getItem("splitmate_theme") === "dark",
@@ -498,6 +512,7 @@ export default function GroupDetailsPage() {
     localStorage.setItem("splitmate_theme", next ? "dark" : "light");
   };
   const [alertBanner, setAlertBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [settlementError, setSettlementError] = useState<string | null>(null);
   const [celebrationToast, setCelebrationToast] = useState<SettlementToastData | null>(null);
   const [recentlySettledIds, setRecentlySettledIds] = useState<Record<string, boolean>>({});
 
@@ -764,9 +779,10 @@ export default function GroupDetailsPage() {
     referenceId?: string;
   }): Promise<boolean> {
     if (!group) return false;
+    setSettlementError(null);
     const cleanAmount = Math.round(params.amount * 100) / 100;
     if (cleanAmount <= 0) {
-      setAlertBanner({ type: "error", text: "Settlement amount must be greater than ₹0." });
+      setSettlementError("Settlement amount must be greater than ₹0.");
       return false;
     }
 
@@ -813,14 +829,6 @@ export default function GroupDetailsPage() {
 
     setNowMs(settledTimestamp);
     setAlertBanner(null);
-    triggerSuccessAnimation(
-      {
-        headline: "Payment Settled!",
-        amountLabel: formatINR(cleanAmount, currencyCode),
-        subtext: `${params.fromName} paid ${params.toName} via ${methodLabel}`,
-      },
-      optimisticId
-    );
 
     try {
       const res = await fetch(`${API_BASE_URL}/api/v1/groups/${group.id}/settlements`, {
@@ -841,11 +849,7 @@ export default function GroupDetailsPage() {
       return true;
     } catch (err) {
       setGroup(previousSnapshot);
-      setCelebrationToast(null);
-      setAlertBanner({
-        type: "error",
-        text: err instanceof Error ? err.message : "Failed to record settlement.",
-      });
+      setSettlementError(err instanceof Error ? err.message : "Failed to record settlement.");
       return false;
     }
   }
@@ -1118,7 +1122,7 @@ export default function GroupDetailsPage() {
           key={celebrationToast.id}
           role="status"
           aria-live="polite"
-          className="animate-settle-toast fixed top-16 right-3 left-3 z-50 mx-auto w-auto max-w-sm overflow-hidden rounded-2xl border border-indigo-400 bg-white shadow-2xl sm:top-20 sm:right-6 sm:left-auto dark:border-[#0f2924] dark:border-emerald-500 dark:bg-zinc-900"
+          className="animate-settle-toast fixed top-16 right-3 left-3 z-50 mx-auto w-auto max-w-sm overflow-hidden rounded-2xl border border-emerald-400 bg-white shadow-2xl sm:top-20 sm:right-6 sm:left-auto dark:border-emerald-500 dark:bg-zinc-900"
         >
           <div className="flex items-center gap-3 p-3.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 text-white">
@@ -1126,11 +1130,11 @@ export default function GroupDetailsPage() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-display text-sm font-extrabold text-[#0f2924] dark:text-indigo-300">
+                <p className="font-display text-sm font-extrabold text-[#0f2924] dark:text-emerald-300">
                   {celebrationToast.headline}
                 </p>
                 {celebrationToast.amountLabel && (
-                  <span className="rounded-lg bg-[#e6f7f1] px-2 py-0.5 text-xs font-extrabold text-indigo-800 tabular-nums dark:bg-indigo-950 dark:text-indigo-200">
+                  <span className="rounded-lg bg-[#e6f7f1] px-2 py-0.5 text-xs font-extrabold text-[#0f2924] tabular-nums dark:bg-emerald-950 dark:text-emerald-200">
                     {celebrationToast.amountLabel}
                   </span>
                 )}
@@ -1148,8 +1152,8 @@ export default function GroupDetailsPage() {
               <X className="h-4 w-4" />
             </button>
           </div>
-          <div className="h-1 w-full bg-[#e6f7f1] dark:bg-indigo-950">
-            <div className="animate-toast-progress h-full bg-[#e6f7f1]0" />
+          <div className="h-1 w-full bg-[#e6f7f1] dark:bg-emerald-950">
+            <div className="animate-toast-progress h-full bg-[#0f2924] dark:bg-emerald-400" />
           </div>
         </div>
       )}
@@ -1167,7 +1171,7 @@ export default function GroupDetailsPage() {
             className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
               alertBanner.type === "error"
                 ? "border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-200"
-                : "border-indigo-300 bg-[#e6f7f1] text-indigo-800 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200"
+                : "border-emerald-300 bg-[#e6f7f1] text-[#0f2924] dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200"
             }`}
           >
             <div className="flex items-center gap-2">
@@ -1239,235 +1243,199 @@ export default function GroupDetailsPage() {
             </div>
           </div>
 
-          {/* BUDGET SOFT MINT BANNER */}
-          {group.budget && group.budget > 0 && (
-            <div className="animate-page-enter rounded-2xl border border-emerald-200/60 bg-[#e6f7f1] p-3.5 dark:border-emerald-900/40 dark:bg-emerald-950/30">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-bold text-[#0f2924] dark:text-emerald-200">
-                  <Wallet className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                  Group Budget ({formatINR(group.budget, currencyCode)})
-                </span>
-                <span
-                  className={`font-extrabold tabular-nums ${
-                    totalGroupSpend > group.budget ? "text-rose-600 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-300"
-                  }`}
-                >
-                  {totalGroupSpend > group.budget
-                    ? `Over by ${formatINR(totalGroupSpend - group.budget, currencyCode)}`
-                    : `${formatINR(group.budget - totalGroupSpend, currencyCode)} left`}
-                </span>
-              </div>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/80 dark:bg-zinc-800">
-                <div
-                  className={`animate-bar-grow h-full rounded-full ${
-                    totalGroupSpend > group.budget ? "bg-rose-500" : "bg-emerald-500"
-                  }`}
-                  style={{ width: `${Math.min(100, Math.round((totalGroupSpend / group.budget) * 100))}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* SPENDING CARD (MATCHING REFERENCE IMAGE 2) */}
-          <div className="animate-receipt-drop overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between px-4 pt-3.5 pb-3">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Total Expenses
-                </p>
-                <p className="mt-0.5 font-display text-2xl font-extrabold tabular-nums text-[#0f2924] sm:text-3xl dark:text-white">
-                  {formatINR(totalGroupSpend, currencyCode)}
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const headers = ["Type", "Date", "Title/Parties", "Category", "Amount", "Status"];
-                    const expRows = expensesList.map((e) => [
-                      "Expense",
-                      e.date || "",
-                      `"${(e.title || "").replace(/"/g, '""')}"`,
-                      e.category || "Other",
-                      String(e.totalAmount),
-                      e.isSettled ? "Settled" : "Unsettled",
-                    ]);
-                    const setRows = settlementsList.map((s) => [
-                      "Settlement",
-                      s.completedAt || "",
-                      `"${s.from} -> ${s.to}"`,
-                      s.method || "UPI",
-                      String(s.amount),
-                      "Settled",
-                    ]);
-                    const csv = [headers, ...expRows, ...setRows].map((r) => r.join(",")).join("\n");
-                    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = `${group.name.replace(/[^a-z0-9]/gi, "_")}_statement.csv`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                  }}
-                  title="Export Group Statement CSV"
-                  className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200 bg-[#f8f7f4] px-3 text-[11px] font-bold text-[#0f2924] transition hover:bg-[#e6f7f1] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 cursor-pointer"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>CSV</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 border-t border-slate-100 dark:border-zinc-800">
-              <div className="bg-[#e6f7f1]/70 px-4 py-3 dark:bg-emerald-950/30">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 dark:text-emerald-300/80">
-                  Your Share
-                </p>
-                <p className="mt-0.5 font-display text-base font-extrabold tabular-nums text-[#0f2924] dark:text-white">
-                  {formatINR(myPersonalGroupSpend, currencyCode)}
-                </p>
-              </div>
-              <div className="border-l border-slate-100 bg-[#ede9fe]/70 px-4 py-3 dark:border-zinc-800 dark:bg-purple-950/30">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-purple-800/80 dark:text-purple-300/80">
-                  Others Share
-                </p>
-                <p className="mt-0.5 font-display text-base font-extrabold tabular-nums text-purple-900 dark:text-purple-200">
-                  {formatINR(Math.max(0, totalGroupSpend - myPersonalGroupSpend), currencyCode)}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* COMPACT ALL SETTLED UP BAR */}
-        <section className="space-y-2.5">
-          {Math.abs(myNetBalance) < 0.01 && (
-            <div className="animate-receipt-drop flex items-center justify-between gap-2 rounded-2xl border border-emerald-200/70 bg-[#e6f7f1] px-3.5 py-2 dark:border-emerald-900/40 dark:bg-emerald-950/30">
-              <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0f2924] text-white dark:bg-emerald-500 dark:text-zinc-950">
-                  <Check className="h-3.5 w-3.5 stroke-[3]" />
-                </span>
-                <p className="font-display text-xs font-extrabold text-[#0f2924] sm:text-sm dark:text-emerald-200">
-                  All settled up
-                </p>
-              </div>
-              <div className="flex items-center -space-x-1.5">
-                {membersList.slice(0, 4).map((m, idx) => {
-                  const circleColors = [
-                    "bg-emerald-200 text-emerald-900",
-                    "bg-orange-200 text-orange-900",
-                    "bg-teal-200 text-teal-900",
-                    "bg-amber-200 text-amber-900",
-                  ];
-                  return (
-                    <span
-                      key={m.id}
-                      title={m.isCurrentUser ? "You" : m.name}
-                      className={`flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#e6f7f1] font-display text-[10px] font-extrabold dark:border-zinc-900 ${circleColors[idx % circleColors.length]}`}
-                    >
-                      {m.name.charAt(0).toUpperCase()}
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* PASTEL SUMMARY TILES */}
-          {expensesList.length > 0 && (() => {
-            const avgExpense = totalGroupSpend / Math.max(1, expensesList.length);
-
-            return (
-              <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-2xl bg-[#e6f7f1] p-3 dark:bg-emerald-950/40">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800/80 dark:text-emerald-300/80">
-                    Total Spent
+          {/* UNIFIED HERO SPENDING + ACTION BAR CARD */}
+          <div className="animate-receipt-drop overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            {/* TOP DARK FOREST HERO */}
+            <div className="bg-[#1c3238] px-4 pt-4 pb-3.5 text-white sm:px-5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-200/80">
+                    Total Expenses
                   </p>
-                  <p className="mt-1 font-display text-sm font-extrabold tabular-nums text-slate-900 dark:text-white">
+                  <p className="mt-0.5 font-display text-3xl font-extrabold tracking-tight tabular-nums text-white sm:text-4xl">
                     {formatINR(totalGroupSpend, currencyCode)}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#f1f5f9] p-3 dark:bg-zinc-800/80">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300/80">
-                    Expenses
-                  </p>
-                  <p className="mt-1 font-display text-sm font-extrabold tabular-nums text-[#0f2924] dark:text-white">
-                    {expensesList.length} {expensesList.length === 1 ? "bill" : "bills"}
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-[#ffedd5] p-3 dark:bg-orange-950/40">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-orange-800/80 dark:text-orange-300/80">
-                    Avg / Bill
-                  </p>
-                  <p className="mt-1 font-display text-sm font-extrabold tabular-nums text-slate-900 dark:text-white">
-                    {formatINR(avgExpense, currencyCode)}
-                  </p>
+                <div className="flex items-center gap-1.5">
+                  {pendingTransfers.filter((t) => t.fromId === currentUserMemberId).length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setMobileTab("SETTLE")}
+                      className="inline-flex h-8 items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-400/30 lg:hidden cursor-pointer"
+                    >
+                      <Scale className="h-3 w-3" />
+                      <span>{pendingTransfers.filter((t) => t.fromId === currentUserMemberId).length} to pay</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const headers = ["Type", "Date", "Title/Parties", "Category", "Amount", "Status"];
+                      const expRows = expensesList.map((e) => [
+                        "Expense",
+                        e.date || "",
+                        `"${(e.title || "").replace(/"/g, '""')}"`,
+                        e.category || "Other",
+                        String(e.totalAmount),
+                        e.isSettled ? "Settled" : "Unsettled",
+                      ]);
+                      const setRows = settlementsList.map((s) => [
+                        "Settlement",
+                        s.completedAt || "",
+                        `"${s.from} -> ${s.to}"`,
+                        s.method || "UPI",
+                        String(s.amount),
+                        "Settled",
+                      ]);
+                      const csv = [headers, ...expRows, ...setRows].map((r) => r.join(",")).join("\n");
+                      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `${group.name.replace(/[^a-z0-9]/gi, "_")}_statement.csv`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    title="Export Group Statement CSV"
+                    className="inline-flex h-8 items-center gap-1 rounded-full bg-white/10 px-3 text-[11px] font-bold text-emerald-100 transition hover:bg-white/20 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>CSV</span>
+                  </button>
                 </div>
               </div>
-            );
-          })()}
 
-          {membersList.some((m) => Math.abs(m.netBalance) > 0.009) && (
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                  Member Balances
+              {/* INTEGRATED BUDGET PROGRESS BAR (IF SET) */}
+              {group.budget && group.budget > 0 && (
+                <div className="mt-3 rounded-2xl bg-white/10 px-3 py-2">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-100">
+                      <Wallet className="h-3.5 w-3.5 text-emerald-300" />
+                      Budget {formatINR(group.budget, currencyCode)}
+                    </span>
+                    <span
+                      className={`font-extrabold tabular-nums ${
+                        totalGroupSpend > group.budget ? "text-rose-300" : "text-emerald-300"
+                      }`}
+                    >
+                      {totalGroupSpend > group.budget
+                        ? `Over by ${formatINR(totalGroupSpend - group.budget, currencyCode)}`
+                        : `${formatINR(group.budget - totalGroupSpend, currencyCode)} left`}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                    <div
+                      className={`animate-bar-grow h-full rounded-full ${
+                        totalGroupSpend > group.budget ? "bg-rose-400" : "bg-emerald-400"
+                      }`}
+                      style={{ width: `${Math.min(100, Math.round((totalGroupSpend / group.budget) * 100))}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 3-COLUMN SHARE & BILL METRICS */}
+            <div className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 bg-[#fffdf9] dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="px-3 py-2.5 sm:px-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80 dark:text-emerald-400/80">
+                  Your Share
                 </p>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-extrabold tabular-nums sm:text-[13px] ${
-                    myNetBalance > 0.009
-                      ? "bg-[#e6f7f1] text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                      : myNetBalance < -0.009
-                        ? "bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300"
-                        : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300"
-                  }`}
-                >
-                  Total:{" "}
-                  {myNetBalance > 0.009
-                    ? `+${formatINR(myNetBalance, currencyCode)}`
-                    : myNetBalance < -0.009
-                      ? `-${formatINR(Math.abs(myNetBalance), currencyCode)}`
-                      : formatINR(0, currencyCode)}
-                </span>
+                <p className="mt-0.5 truncate font-display text-sm font-extrabold tabular-nums text-[#0f2924] sm:text-base dark:text-white">
+                  {formatINR(myPersonalGroupSpend, currencyCode)}
+                </p>
               </div>
-              <div className="divide-y divide-slate-100 dark:divide-zinc-800">
-                {membersList.map((m) => {
-                  const isReceiver = m.netBalance > 0.009;
-                  const isGiver = m.netBalance < -0.009;
-                  const label = m.isCurrentUser ? `${m.name} (You)` : m.name;
-                  const statusText = isReceiver
-                    ? `Will receive ${formatINR(m.netBalance, currencyCode)}`
-                    : isGiver
-                      ? `Needs to give ${formatINR(Math.abs(m.netBalance), currencyCode)}`
-                      : "Settled up";
-                  return (
-                    <div key={m.id} className="flex flex-nowrap items-center justify-between gap-2 py-2 text-[13px]">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e6f7f1] font-display text-[11px] font-extrabold text-[#0f2924] dark:bg-emerald-950/70 dark:text-emerald-300">
-                          {m.name.charAt(0).toUpperCase()}
-                        </span>
-                        <span className="truncate font-semibold text-slate-800 dark:text-zinc-200">
-                          {label}
-                        </span>
-                      </div>
-                      <span
-                        className={`shrink-0 whitespace-nowrap font-bold tabular-nums ${
-                          isReceiver
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : isGiver
-                              ? "text-orange-600 dark:text-orange-400"
-                              : "text-slate-500 dark:text-zinc-400"
-                        }`}
-                      >
-                        {statusText}
-                      </span>
-                    </div>
-                  );
-                })}
+              <div className="px-3 py-2.5 sm:px-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                  Others
+                </p>
+                <p className="mt-0.5 truncate font-display text-sm font-extrabold tabular-nums text-[#0f2924] sm:text-base dark:text-white">
+                  {formatINR(Math.max(0, totalGroupSpend - myPersonalGroupSpend), currencyCode)}
+                </p>
+              </div>
+              <div className="px-3 py-2.5 sm:px-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-orange-700/80 dark:text-orange-400/80">
+                  {expensesList.length} {expensesList.length === 1 ? "Bill" : "Bills"} Avg
+                </p>
+                <p className="mt-0.5 truncate font-display text-sm font-extrabold tabular-nums text-[#0f2924] sm:text-base dark:text-white">
+                  {formatINR(totalGroupSpend / Math.max(1, expensesList.length), currencyCode)}
+                </p>
               </div>
             </div>
-          )}
 
+            {/* INTEGRATED MEMBER BALANCES INSIDE THE SAME TOP BOX */}
+            {membersList.some((m) => Math.abs(m.netBalance) > 0.009) && (
+              <div className="border-t border-slate-100 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+                <button
+                  type="button"
+                  onClick={() => setBalancesExpanded((prev) => !prev)}
+                  className="flex w-full items-center justify-between gap-2 text-left cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                    <span>Member Balances</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform ${
+                        balancesExpanded ? "rotate-180" : ""
+                      }`}
+                    />
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-extrabold tabular-nums sm:text-[13px] ${
+                      myNetBalance > 0.009
+                        ? "bg-[#e6f7f1] text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                        : myNetBalance < -0.009
+                          ? "bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300"
+                          : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300"
+                    }`}
+                  >
+                    Total:{" "}
+                    {myNetBalance > 0.009
+                      ? `+${formatINR(myNetBalance, currencyCode)}`
+                      : myNetBalance < -0.009
+                        ? `-${formatINR(Math.abs(myNetBalance), currencyCode)}`
+                        : formatINR(0, currencyCode)}
+                  </span>
+                </button>
+                {balancesExpanded && (
+                <div className="mt-1.5 divide-y divide-slate-100 dark:divide-zinc-800">
+                  {membersList.map((m) => {
+                    const isReceiver = m.netBalance > 0.009;
+                    const isGiver = m.netBalance < -0.009;
+                    const label = m.isCurrentUser ? `${m.name} (You)` : m.name;
+                    const statusText = isReceiver
+                      ? `Will receive ${formatINR(m.netBalance, currencyCode)}`
+                      : isGiver
+                        ? `Needs to give ${formatINR(Math.abs(m.netBalance), currencyCode)}`
+                        : "Settled up";
+                    return (
+                      <div key={m.id} className="flex flex-nowrap items-center justify-between gap-2 py-2 text-[13px]">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e6f7f1] font-display text-[11px] font-extrabold text-[#0f2924] dark:bg-emerald-950/70 dark:text-emerald-300">
+                            {m.name.charAt(0).toUpperCase()}
+                          </span>
+                          <span className="truncate font-semibold text-slate-800 dark:text-zinc-200">
+                            {label}
+                          </span>
+                        </div>
+                        <span
+                          className={`shrink-0 whitespace-nowrap font-bold tabular-nums ${
+                            isReceiver
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : isGiver
+                                ? "text-orange-600 dark:text-orange-400"
+                                : "text-slate-500 dark:text-zinc-400"
+                          }`}
+                        >
+                          {statusText}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                )}
+              </div>
+            )}
+          </div>
         </section>
 
         {/* HORIZONTAL ACTION PILLS (NO SCROLLBAR) */}
@@ -1494,7 +1462,7 @@ export default function GroupDetailsPage() {
             }`}
           >
             <Scale className="h-3.5 w-3.5" />
-            <span>Settle up ({pendingTransfers.length})</span>
+            <span>Settle up ({pendingTransfers.filter((t) => t.fromId === currentUserMemberId).length})</span>
           </button>
           <button
             type="button"
@@ -1566,8 +1534,12 @@ export default function GroupDetailsPage() {
               membersList={membersList}
               pendingTransfers={pendingTransfers}
               formatINR={formatINR}
-              onCloseMobile={() => setMobileTab("EXPENSES")}
-              onError={(text) => setAlertBanner({ type: "error", text })}
+              errorText={settlementError}
+              onCloseMobile={() => {
+                setSettlementError(null);
+                setMobileTab("EXPENSES");
+              }}
+              onError={(text) => setSettlementError(text || null)}
               onApplySettlement={applySettlement}
             />
 
@@ -1668,188 +1640,197 @@ export default function GroupDetailsPage() {
         </div>
       </div>
 
-      {/* FILTER & SORT MODAL */}
-      {filterModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-xs sm:p-4">
-          <div className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-zinc-800">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#e6f7f1] text-[#0f2924] dark:bg-indigo-950 dark:text-indigo-300">
-                  <SlidersHorizontal className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                    Filter &amp; Sort Transactions
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">Refine activity in {group.name}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setFilterModalOpen(false)}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
-                  Status
-                </label>
-                <div className="mt-1.5 grid grid-cols-3 gap-2">
-                  {[
-                    { id: "ALL" as const, label: "All" },
-                    { id: "PENDING" as const, label: "Unsettled" },
-                    { id: "COMPLETED" as const, label: "Settled" },
-                  ].map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setDraftStatus(item.id)}
-                      className={`h-9 rounded-xl border text-xs font-bold transition cursor-pointer ${
-                        draftStatus === item.id
-                          ? "border-[#0f2924] dark:border-emerald-500 bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 text-white"
-                          : "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
-                  <Calendar className="h-3.5 w-3.5 text-indigo-500" />
-                  Date Range
-                </label>
-                <div className="relative mt-1.5">
-                  <select
-                    value={draftDateFilter}
-                    onChange={(e) => setDraftDateFilter(e.target.value as DateFilterOption)}
-                    className="h-10 w-full appearance-none rounded-xl border border-slate-300 bg-slate-50 pr-9 pl-3.5 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white cursor-pointer"
-                  >
-                    <option value="ALL">All Dates</option>
-                    <option value="TODAY">Today</option>
-                    <option value="LAST_7_DAYS">Last 7 Days</option>
-                    <option value="THIS_MONTH">This Month</option>
-                    <option value="CUSTOM">Custom Range</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400" />
-                </div>
-
-                {draftDateFilter === "CUSTOM" && (
-                  <div className="mt-2.5 grid grid-cols-2 gap-2.5 rounded-xl border border-indigo-200 bg-[#e6f7f1]/50 p-3 dark:border-indigo-800 dark:bg-indigo-950/30">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-200">From</label>
-                      <input
-                        type="date"
-                        value={draftFromDate}
-                        onChange={(e) => setDraftFromDate(e.target.value)}
-                        className="mt-1 h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:[color-scheme:dark]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-200">To</label>
-                      <input
-                        type="date"
-                        value={draftToDate}
-                        onChange={(e) => setDraftToDate(e.target.value)}
-                        className="mt-1 h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:[color-scheme:dark]"
-                      />
-                    </div>
+      {/* FILTER & SORT MODAL (PORTALED TO BODY FOR FULL-SCREEN MOBILE SUPPORT) */}
+      {filterModalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            onClick={() => setFilterModalOpen(false)}
+            className="fixed inset-0 z-[95] flex items-end justify-center bg-slate-950/60 backdrop-blur-xs sm:items-center sm:p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="animate-page-enter max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl dark:border-zinc-800 dark:bg-zinc-900"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-zinc-800">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950 dark:text-emerald-300">
+                    <SlidersHorizontal className="h-4 w-4" />
                   </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
-                    <Filter className="h-3 w-3 text-indigo-500" />
-                    Paid By
-                  </label>
-                  <div className="relative mt-1.5">
-                    <select
-                      value={draftPaidBy}
-                      onChange={(e) => setDraftPaidBy(e.target.value)}
-                      className="h-10 w-full appearance-none rounded-xl border border-slate-300 bg-slate-50 pr-9 pl-3 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white cursor-pointer"
-                    >
-                      <option value="ALL">Everyone</option>
-                      {membersList.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400" />
+                  <div>
+                    <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                      Filter &amp; Sort Transactions
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400">Refine activity in {group.name}</p>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setFilterModalOpen(false)}
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
 
+              <div className="mt-4 space-y-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
-                    Split Type
+                    Status
+                  </label>
+                  <div className="mt-1.5 grid grid-cols-3 gap-2">
+                    {[
+                      { id: "ALL" as const, label: "All" },
+                      { id: "PENDING" as const, label: "Unsettled" },
+                      { id: "COMPLETED" as const, label: "Settled" },
+                    ].map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setDraftStatus(item.id)}
+                        className={`h-9 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                          draftStatus === item.id
+                            ? "border-[#0f2924] dark:border-emerald-500 bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 text-white"
+                            : "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
+                    <Calendar className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                    Date Range
                   </label>
                   <div className="relative mt-1.5">
                     <select
-                      value={draftSplitType}
-                      onChange={(e) => setDraftSplitType(e.target.value as "ALL" | SplitMethod)}
-                      className="h-10 w-full appearance-none rounded-xl border border-slate-300 bg-slate-50 pr-9 pl-3 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white cursor-pointer"
+                      value={draftDateFilter}
+                      onChange={(e) => setDraftDateFilter(e.target.value as DateFilterOption)}
+                      className="h-10 w-full appearance-none rounded-xl border border-slate-300 bg-slate-50 pr-9 pl-3.5 text-xs font-bold text-slate-900 outline-none focus:border-[#0f2924] dark:border-zinc-700 dark:bg-zinc-800 dark:text-white cursor-pointer"
                     >
-                      <option value="ALL">All Types</option>
-                      <option value="EQUAL">Equal</option>
-                      <option value="EXACT">Exact Amount</option>
-                      <option value="PERCENTAGE">Percentage (%)</option>
-                      <option value="SHARES">Shares</option>
+                      <option value="ALL">All Dates</option>
+                      <option value="TODAY">Today</option>
+                      <option value="LAST_7_DAYS">Last 7 Days</option>
+                      <option value="THIS_MONTH">This Month</option>
+                      <option value="CUSTOM">Custom Range</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400" />
+                  </div>
+
+                  {draftDateFilter === "CUSTOM" && (
+                    <div className="mt-2.5 grid grid-cols-2 gap-2.5 rounded-xl border border-emerald-200 bg-[#e6f7f1]/50 p-3 dark:border-emerald-800 dark:bg-emerald-950/30">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-200">From</label>
+                        <input
+                          type="date"
+                          value={draftFromDate}
+                          onChange={(e) => setDraftFromDate(e.target.value)}
+                          className="mt-1 h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 outline-none focus:border-[#0f2924] dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:[color-scheme:dark]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-200">To</label>
+                        <input
+                          type="date"
+                          value={draftToDate}
+                          onChange={(e) => setDraftToDate(e.target.value)}
+                          className="mt-1 h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 outline-none focus:border-[#0f2924] dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:[color-scheme:dark]"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
+                      <Filter className="h-3 w-3 text-emerald-700 dark:text-emerald-400" />
+                      Paid By
+                    </label>
+                    <div className="relative mt-1.5">
+                      <select
+                        value={draftPaidBy}
+                        onChange={(e) => setDraftPaidBy(e.target.value)}
+                        className="h-10 w-full appearance-none rounded-xl border border-slate-300 bg-slate-50 pr-9 pl-3 text-xs font-bold text-slate-900 outline-none focus:border-[#0f2924] dark:border-zinc-700 dark:bg-zinc-800 dark:text-white cursor-pointer"
+                      >
+                        <option value="ALL">Everyone</option>
+                        {membersList.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
+                      Split Type
+                    </label>
+                    <div className="relative mt-1.5">
+                      <select
+                        value={draftSplitType}
+                        onChange={(e) => setDraftSplitType(e.target.value as "ALL" | SplitMethod)}
+                        className="h-10 w-full appearance-none rounded-xl border border-slate-300 bg-slate-50 pr-9 pl-3 text-xs font-bold text-slate-900 outline-none focus:border-[#0f2924] dark:border-zinc-700 dark:bg-zinc-800 dark:text-white cursor-pointer"
+                      >
+                        <option value="ALL">All Types</option>
+                        <option value="EQUAL">Equal</option>
+                        <option value="EXACT">Exact Amount</option>
+                        <option value="PERCENTAGE">Percentage (%)</option>
+                        <option value="SHARES">Shares</option>
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400" />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
+                    <ArrowUpDown className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                    Sort By
+                  </label>
+                  <div className="relative mt-1.5">
+                    <select
+                      value={draftSort}
+                      onChange={(e) => setDraftSort(e.target.value as ExpenseSortOption)}
+                      className="h-10 w-full appearance-none rounded-xl border border-slate-300 bg-slate-50 pr-9 pl-3.5 text-xs font-bold text-slate-900 outline-none focus:border-[#0f2924] dark:border-zinc-700 dark:bg-zinc-800 dark:text-white cursor-pointer"
+                    >
+                      <option value="RECENT">Latest Date &amp; Time First</option>
+                      <option value="AMOUNT_DESC">Amount: High to Low</option>
+                      <option value="AMOUNT_ASC">Amount: Low to High</option>
+                      <option value="MY_SHARE_DESC">Your Share: High to Low</option>
                     </select>
                     <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400" />
                   </div>
                 </div>
               </div>
 
-              <div>
-                <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
-                  <ArrowUpDown className="h-3.5 w-3.5 text-indigo-500" />
-                  Sort By
-                </label>
-                <div className="relative mt-1.5">
-                  <select
-                    value={draftSort}
-                    onChange={(e) => setDraftSort(e.target.value as ExpenseSortOption)}
-                    className="h-10 w-full appearance-none rounded-xl border border-slate-300 bg-slate-50 pr-9 pl-3.5 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white cursor-pointer"
-                  >
-                    <option value="RECENT">Latest Date &amp; Time First</option>
-                    <option value="AMOUNT_DESC">Amount: High to Low</option>
-                    <option value="AMOUNT_ASC">Amount: Low to High</option>
-                    <option value="MY_SHARE_DESC">Your Share: High to Low</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400" />
-                </div>
+              <div className="mt-5 flex items-center justify-between gap-2.5 border-t border-slate-100 pt-4 dark:border-zinc-800">
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={applyFilterModal}
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 px-5 text-xs font-bold text-white shadow-xs transition hover:brightness-110 cursor-pointer"
+                >
+                  <Check className="h-4 w-4" />
+                  Apply
+                </button>
               </div>
             </div>
-
-            <div className="mt-5 flex items-center justify-between gap-2.5 border-t border-slate-100 pt-4 dark:border-zinc-800">
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset
-              </button>
-              <button
-                type="button"
-                onClick={applyFilterModal}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 px-5 text-xs font-bold text-white shadow-xs transition hover:brightness-110 cursor-pointer"
-              >
-                <Check className="h-4 w-4" />
-                Apply
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {/* LAZY-LOADED MODALS */}
       <Suspense fallback={null}>

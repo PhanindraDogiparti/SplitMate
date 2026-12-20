@@ -199,7 +199,7 @@ export default function ExpenseDetailPage() {
 
   const goBack = () => {
     if (groupId) {
-      navigate(`/groups/${groupId}`);
+      navigate(`/groups/${groupId}`, { replace: true });
     } else {
       navigate(-1);
     }
@@ -247,6 +247,14 @@ export default function ExpenseDetailPage() {
       );
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.message || "Failed to delete expense.");
+      try {
+        localStorage.removeItem(`splitmate_group_state_${groupId}`);
+        localStorage.removeItem("splitmate_groups_cache_v1");
+        localStorage.removeItem("splitmate_friends_cache_v1");
+      } catch {
+        // ignore storage errors
+      }
+      window.dispatchEvent(new Event("splitmate:expenses-updated"));
       window.dispatchEvent(new Event("splitmate:notifications-refresh"));
       goBack();
     } catch (err) {

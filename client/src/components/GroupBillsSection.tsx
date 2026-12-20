@@ -246,7 +246,7 @@ export default function GroupBillsSection({
         mobileTab === "EXPENSES" ? "block" : "hidden"
       } space-y-2.5 lg:col-span-7 lg:block`}
     >
-      <div className="bg-transparent p-0 sm:rounded-2xl sm:border sm:border-slate-200/80 sm:bg-white sm:p-4 dark:sm:border-zinc-800 dark:sm:bg-zinc-950">
+      <div className="bg-transparent p-0 sm:rounded-3xl sm:border sm:border-slate-200/80 sm:bg-white sm:p-4 sm:shadow-2xs dark:sm:border-zinc-800 dark:sm:bg-zinc-950">
         {/* Compact Header Row: Pills + Search Toggle + Filter */}
         <div className="flex items-center justify-between gap-2 pb-2">
           <div className="flex items-center gap-1 overflow-x-auto">
@@ -294,7 +294,7 @@ export default function GroupBillsSection({
               aria-label="Search group expenses"
               className={`flex h-8 w-8 items-center justify-center rounded-full transition cursor-pointer ${
                 searchOpen || searchExpense
-                  ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-purple-950/50 dark:text-purple-300"
+                  ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/50 dark:text-emerald-300"
                   : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300"
               }`}
             >
@@ -307,7 +307,7 @@ export default function GroupBillsSection({
               aria-label="Filter expenses"
               className={`relative flex h-8 w-8 items-center justify-center rounded-full transition cursor-pointer ${
                 activeFilterCount > 0
-                  ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-purple-950/50 dark:text-purple-300"
+                  ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/50 dark:text-emerald-300"
                   : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300"
               }`}
             >
@@ -329,7 +329,7 @@ export default function GroupBillsSection({
               placeholder="Search bills, payers, or settlements..."
               value={searchExpense}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-8 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-purple-600 focus:bg-white dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-8 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#0f2924] focus:bg-white dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             />
           </div>
         )}
