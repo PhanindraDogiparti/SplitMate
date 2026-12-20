@@ -373,24 +373,24 @@ export default function EditExpenseModal({
         aria-modal="true"
         aria-labelledby="edit-expense-title"
         onMouseDown={(e) => e.stopPropagation()}
-        className="max-h-[92dvh] w-full max-w-lg overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl dark:border-zinc-800 dark:bg-zinc-950"
+        className="max-h-[92dvh] w-full max-w-lg overflow-hidden rounded-t-3xl border border-slate-200/80 bg-[#fffdf9] shadow-2xl sm:rounded-3xl dark:border-zinc-800 dark:bg-zinc-950"
       >
-        <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5 dark:border-zinc-800">
+        <header className="flex items-center justify-between bg-[#1c3238] px-4 py-3.5 text-white">
           {showSplitTable ? (
             <button
               type="button"
               onClick={() => setShowSplitTable(false)}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-zinc-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-200 cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back</span>
             </button>
           ) : (
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-emerald-300">
                 <Receipt className="h-4 w-4" />
               </span>
-              <h2 id="edit-expense-title" className="font-display text-base font-bold text-slate-900 dark:text-white">
+              <h2 id="edit-expense-title" className="font-display text-base font-bold text-white">
                 Edit expense
               </h2>
             </div>
@@ -400,7 +400,7 @@ export default function EditExpenseModal({
             <button
               type="button"
               onClick={() => setShowSplitTable(false)}
-              className="rounded-full bg-purple-700 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+              className="rounded-full bg-emerald-400 px-3.5 py-1.5 text-xs font-bold text-[#0f2924] cursor-pointer"
             >
               Done
             </button>
@@ -409,7 +409,7 @@ export default function EditExpenseModal({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-emerald-100/80 hover:bg-white/10 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -427,7 +427,7 @@ export default function EditExpenseModal({
               </span>
             </div>
 
-            <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-zinc-900">
+            <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-[#f1f5f9] p-1 dark:bg-zinc-900">
               {splitTabs.map((tab) => {
                 const TabIcon = tab.icon;
                 const active = splitType === tab.id;
@@ -436,10 +436,10 @@ export default function EditExpenseModal({
                     key={tab.id}
                     type="button"
                     onClick={() => onSplitTypeChange(tab.id)}
-                    className={`flex flex-col items-center gap-0.5 rounded-lg py-2 text-[11px] font-bold transition cursor-pointer ${
+                    className={`flex flex-col items-center gap-0.5 rounded-xl py-2 text-[11px] font-bold transition cursor-pointer ${
                       active
-                        ? "bg-white text-purple-700 shadow-2xs dark:bg-zinc-800 dark:text-purple-300"
-                        : "text-slate-500 dark:text-zinc-400"
+                        ? "bg-[#0f2924] text-white shadow-2xs dark:bg-emerald-500 dark:text-zinc-950"
+                        : "text-slate-600 dark:text-zinc-400"
                     }`}
                   >
                     <TabIcon className="h-3.5 w-3.5" />
@@ -449,7 +449,7 @@ export default function EditExpenseModal({
               })}
             </div>
 
-            <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
               {splitRows.map((row) => {
                 const member = members.find((m) => m.id === row.memberId);
                 const name = member?.name || "Member";
@@ -461,10 +461,10 @@ export default function EditExpenseModal({
                           type="checkbox"
                           checked={row.included}
                           onChange={() => onToggleMember(row.memberId)}
-                          className="h-4 w-4 rounded accent-purple-700 cursor-pointer"
+                          className="h-4 w-4 rounded accent-[#0f2924] dark:accent-emerald-500 cursor-pointer"
                         />
                       )}
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-purple-100 text-xs font-bold text-purple-700 dark:bg-purple-950 dark:text-purple-300">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#e6f7f1] text-xs font-bold text-[#0f2924] dark:bg-emerald-950 dark:text-emerald-300">
                         {name.charAt(0).toUpperCase()}
                       </span>
                       <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
@@ -482,7 +482,7 @@ export default function EditExpenseModal({
                         inputMode="decimal"
                         value={row.included ? row.amount : "0.00"}
                         onChange={(e) => onSplitInput(row.memberId, "amount", e.target.value)}
-                        className="h-9 w-24 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-right text-sm font-bold tabular-nums outline-none focus:border-purple-600 dark:border-zinc-700 dark:bg-zinc-950"
+                        className="h-9 w-24 rounded-xl bg-[#e6f7f1]/70 px-2.5 text-right text-sm font-bold tabular-nums text-[#0f2924] outline-none focus:ring-2 focus:ring-emerald-400/50 dark:bg-zinc-800 dark:text-white"
                       />
                     ) : splitType === "PERCENTAGE" ? (
                       <div className="flex items-center gap-2">
@@ -492,7 +492,7 @@ export default function EditExpenseModal({
                           inputMode="decimal"
                           value={row.percent}
                           onChange={(e) => onSplitInput(row.memberId, "percent", e.target.value)}
-                          className="h-9 w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 text-right text-sm font-bold tabular-nums outline-none focus:border-purple-600 dark:border-zinc-700 dark:bg-zinc-950"
+                          className="h-9 w-16 rounded-xl bg-[#e6f7f1]/70 px-2 text-right text-sm font-bold tabular-nums text-[#0f2924] outline-none focus:ring-2 focus:ring-emerald-400/50 dark:bg-zinc-800 dark:text-white"
                         />
                         <span className="text-xs text-slate-400">%</span>
                       </div>
@@ -504,7 +504,7 @@ export default function EditExpenseModal({
                           inputMode="decimal"
                           value={row.shares}
                           onChange={(e) => onSplitInput(row.memberId, "shares", e.target.value)}
-                          className="h-9 w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 text-right text-sm font-bold tabular-nums outline-none focus:border-purple-600 dark:border-zinc-700 dark:bg-zinc-950"
+                          className="h-9 w-16 rounded-xl bg-[#e6f7f1]/70 px-2 text-right text-sm font-bold tabular-nums text-[#0f2924] outline-none focus:ring-2 focus:ring-emerald-400/50 dark:bg-zinc-800 dark:text-white"
                         />
                         <span className="text-xs text-slate-400">x</span>
                       </div>
@@ -517,7 +517,7 @@ export default function EditExpenseModal({
             <button
               type="button"
               onClick={() => setShowSplitTable(false)}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-purple-700 text-sm font-bold text-white cursor-pointer"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 text-sm font-bold text-white cursor-pointer"
             >
               <Check className="h-4 w-4" />
               Apply split
@@ -547,7 +547,7 @@ export default function EditExpenseModal({
                     onClick={() => setCategory(cat.id)}
                     className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                       active
-                        ? "bg-purple-700 text-white"
+                        ? "bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 text-white"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-zinc-900 dark:text-zinc-300"
                     }`}
                   >
@@ -576,7 +576,7 @@ export default function EditExpenseModal({
               </div>
 
               <div className="flex items-center gap-3 border-b border-slate-200 pb-2.5 dark:border-zinc-800">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-50 font-display text-base font-extrabold text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e6f7f1] font-display text-base font-extrabold text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300">
                   {sym}
                 </span>
                 <input
@@ -586,39 +586,40 @@ export default function EditExpenseModal({
                   inputMode="decimal"
                   value={amount}
                   onChange={(e) => onAmountChange(e.target.value)}
-                  className="w-full bg-transparent font-display text-3xl font-extrabold tabular-nums text-slate-900 outline-none dark:text-white"
+                  className="w-full bg-transparent font-display text-3xl font-extrabold tabular-nums text-[#0f2924] outline-none dark:text-white"
                 />
               </div>
             </div>
 
-            {/* PAID BY & SPLIT PILL */}
-            <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl bg-slate-50 px-3 py-3 text-xs text-slate-600 dark:bg-zinc-900 dark:text-zinc-300">
-              <span>Paid by</span>
-              <select
-                value={payerId}
-                onChange={(e) => setPayerId(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white cursor-pointer"
-              >
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-              <span>and split</span>
+            {/* PAID BY & SPLIT PILL (SINGLE LINE) */}
+            <div className="flex flex-nowrap items-center justify-between gap-2 rounded-2xl bg-[#f8f7f4] px-3 py-2.5 text-xs text-slate-600 dark:bg-zinc-900 dark:text-zinc-300">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span className="shrink-0 font-medium">Paid</span>
+                <select
+                  value={payerId}
+                  onChange={(e) => setPayerId(e.target.value)}
+                  className="max-w-[120px] truncate rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-[#0f2924] outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white cursor-pointer"
+                >
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowSplitTable(true)}
-                className="rounded-lg border border-purple-300 bg-purple-50 px-2.5 py-1 text-xs font-bold text-purple-700 transition hover:bg-purple-100 dark:border-purple-700 dark:bg-purple-950/60 dark:text-purple-300 cursor-pointer"
+                className="shrink-0 rounded-lg border border-emerald-200 bg-[#e6f7f1] px-2.5 py-1 text-xs font-bold text-[#0f2924] transition hover:brightness-95 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
               >
-                {splitLabel}
+                Split: {splitLabel}
               </button>
             </div>
 
             {/* CLEAN CALENDAR DATE CHIP + PAYMENT METHOD */}
             <div className="flex items-center justify-between gap-2">
-              <label className="relative inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer">
-                <Calendar className="h-3.5 w-3.5 text-purple-700 dark:text-purple-400" />
+              <label className="relative inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0f2924] hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer">
+                <Calendar className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
                 <span>{formatFriendlyDate(date)}</span>
                 <input
                   type="date"
@@ -650,7 +651,7 @@ export default function EditExpenseModal({
             <button
               type="submit"
               disabled={!canSave}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-purple-700 text-sm font-bold text-white shadow-md transition hover:bg-purple-800 disabled:opacity-50 cursor-pointer"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 text-sm font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
               <span>{saving ? "Saving..." : "Save changes"}</span>

@@ -19,8 +19,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
 
     <!-- Theme & Mobile Web App Meta -->
-    <meta name="theme-color" content="#6d28d9" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#09080f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f8f7f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="SplitMate" />
@@ -29,18 +29,25 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-indigo-500/20 selection:text-indigo-700 dark:bg-zinc-950 dark:text-zinc-100">
+  <body class="bg-[#f8f7f4] text-slate-900 antialiased selection:bg-indigo-500/20 selection:text-indigo-700 dark:bg-zinc-950 dark:text-zinc-100">
     <div id="root">
-      <div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#7e22ce,#581c87,#312e81);color:#fff;font-family:Inter,system-ui,sans-serif;">
-        <div style="width:64px;height:64px;border-radius:16px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;animation:pulse 1.6s cubic-bezier(.4,0,.6,1) infinite;">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+      <style>
+        @keyframes splitFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+        @keyframes barSlide{0%{transform:translateX(-100%)}100%{transform:translateX(200%)}}
+      </style>
+      <div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#d9f3ea,#f8f7f4,#e6f7f1);color:#0f2924;font-family:'DM Sans',Inter,system-ui,sans-serif;">
+        <div style="animation:splitFloat 1.8s ease-in-out infinite;display:flex;flex-direction:column;align-items:center;">
+          <img src="/favicon.svg" alt="SplitMate" width="76" height="76" style="border-radius:20px;box-shadow:0 18px 32px -8px rgba(15,41,36,0.22);" />
+          <div style="margin-top:16px;font-size:24px;font-weight:800;letter-spacing:-0.02em;">Split<span style="color:#059669;">Mate</span></div>
+          <div style="margin-top:12px;width:128px;height:5px;border-radius:999px;background:rgba(15,41,36,0.1);overflow:hidden;">
+            <div style="width:45%;height:100%;border-radius:999px;background:#0f2924;animation:barSlide 1.1s ease-in-out infinite;"></div>
+          </div>
+          <div style="margin-top:8px;font-size:12px;color:#475569;font-weight:600;">Preparing your bills...</div>
         </div>
-        <div style="margin-top:16px;font-size:22px;font-weight:800;letter-spacing:-0.02em;">SplitMate</div>
-        <div style="margin-top:6px;font-size:12px;opacity:0.85;">Loading...</div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

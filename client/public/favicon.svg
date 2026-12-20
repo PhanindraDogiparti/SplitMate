@@ -1,13 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="sm-grad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#6d28d9" />
-      <stop offset="100%" stop-color="#4f46e5" />
+    <linearGradient id="forestBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b221e" />
+      <stop offset="55%" stop-color="#0f2924" />
+      <stop offset="100%" stop-color="#18473d" />
+    </linearGradient>
+    <radialGradient id="mintGlow" cx="25%" cy="20%" r="65%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#0f2924" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="mintHalf" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4ef0c7" />
+      <stop offset="100%" stop-color="#12b88e" />
+    </linearGradient>
+    <linearGradient id="creamHalf" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fffdf9" />
+      <stop offset="100%" stop-color="#dff7ee" />
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sm-grad)" />
-  <rect x="15" y="19" width="34" height="26" rx="5" fill="#ffffff" />
-  <rect x="18.5" y="22.5" width="27" height="6.5" rx="2" fill="#ddd6fe" />
-  <rect x="35" y="31" width="11" height="6.5" rx="2.5" fill="#6d28d9" />
-  <circle cx="39.5" cy="34.25" r="1.5" fill="#ffffff" />
+
+  <!-- Rounded Squircle Base -->
+  <rect width="512" height="512" rx="116" fill="url(#forestBg)" />
+  <rect width="512" height="512" rx="116" fill="url(#mintGlow)" />
+  <rect
+    x="10"
+    y="10"
+    width="492"
+    height="492"
+    rx="108"
+    fill="none"
+    stroke="#34d399"
+    stroke-opacity="0.18"
+    stroke-width="4"
+  />
+
+  <!-- Top-Left Mint Ledger Half -->
+  <path
+    d="M120 112 h176 a22 22 0 0 1 19 33 l-76 130 a26 26 0 0 1 -22 13 h-97 a36 36 0 0 1 -36 -36 v-104 a36 36 0 0 1 36 -36 z"
+    fill="url(#mintHalf)"
+  />
+  <!-- Mate Node + Ledger Line on Mint Half -->
+  <circle cx="152" cy="176" r="22" fill="#0f2924" />
+  <rect x="190" y="164" width="66" height="12" rx="6" fill="#0f2924" fill-opacity="0.28" />
+  <rect x="190" y="186" width="44" height="10" rx="5" fill="#0f2924" fill-opacity="0.2" />
+
+  <!-- Bottom-Right Warm Cream Ledger Half -->
+  <path
+    d="M273 237 a26 26 0 0 1 22 -13 h97 a36 36 0 0 1 36 36 v104 a36 36 0 0 1 -36 36 h-176 a22 22 0 0 1 -19 -33 z"
+    fill="url(#creamHalf)"
+  />
+  <!-- Mate Node + Ledger Line on Cream Half -->
+  <circle cx="360" cy="336" r="22" fill="#12b88e" />
+  <rect x="256" y="324" width="66" height="12" rx="6" fill="#0f2924" fill-opacity="0.2" />
+  <rect x="278" y="346" width="44" height="10" rx="5" fill="#0f2924" fill-opacity="0.14" />
+
+  <!-- Center Equilibrium Dot -->
+  <circle cx="256" cy="256" r="14" fill="#0f2924" />
+  <circle cx="256" cy="256" r="7" fill="#4ef0c7" />
 </svg>

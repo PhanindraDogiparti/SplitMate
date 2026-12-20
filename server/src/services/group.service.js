@@ -542,6 +542,7 @@ async function createExpense(groupId, {
   paymentMethod,
   date,
   notes,
+  isRecurring,
   splits,
 }) {
   const db = getClient();
@@ -592,6 +593,13 @@ async function createExpense(groupId, {
   const createdAt = timestamp();
   const expenseDate = date || createdAt;
 
+  const normalizedNotes = [
+    (notes || '').trim(),
+    isRecurring && !(notes || '').includes('[Recurring Monthly]') ? '[Recurring Monthly]' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   await withWriteTransaction(db, async (transaction) => {
     await transaction.execute({
       sql: `INSERT INTO expenses
@@ -608,7 +616,7 @@ async function createExpense(groupId, {
         splitType || 'EQUAL',
         paymentMethod || 'OTHER',
         expenseDate,
-        notes || '',
+        normalizedNotes,
         0,
         createdAt,
         createdAt,

@@ -302,16 +302,16 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-dvh w-full bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-zinc-950 dark:text-zinc-100">
-      {/* Mobile Purple Hero Header */}
-      <div className="bg-gradient-to-br from-purple-700 via-purple-800 to-indigo-900 px-4 pt-3 pb-10 text-white lg:hidden">
+    <div className="min-h-dvh w-full bg-[#f8f7f4] text-[#0f2924] transition-colors duration-200 dark:bg-zinc-950 dark:text-zinc-100">
+      {/* Mobile Editorial Mint Hero Header */}
+      <div className="bg-gradient-to-br from-[#d9f3ea] via-[#e6f7f1] to-[#f8f7f4] px-4 pt-3 pb-10 text-[#0f2924] lg:hidden dark:from-zinc-900 dark:via-zinc-950 dark:to-emerald-950/30 dark:text-white">
         <div className="flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 backdrop-blur-xs">
-              <Wallet className="h-5 w-5 text-white" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0f2924] text-white dark:bg-emerald-500 dark:text-zinc-950">
+              <Wallet className="h-5 w-5" />
             </div>
-            <span className="font-display text-xl font-extrabold tracking-tight text-white">
-              Split<span className="text-purple-200">Mate</span>
+            <span className="font-display text-xl font-extrabold tracking-tight text-[#0f2924] dark:text-white">
+              Split<span className="text-emerald-600 dark:text-emerald-400">Mate</span>
             </span>
           </Link>
 
@@ -319,20 +319,20 @@ export default function RegisterPage() {
             type="button"
             onClick={() => setDarkMode(!darkMode)}
             aria-label="Toggle color theme"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-xs transition hover:bg-white/25 cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
           >
             {darkMode ? (
-              <Sun className="h-4 w-4 text-amber-300" />
+              <Sun className="h-4 w-4 text-amber-400" />
             ) : (
               <Moon className="h-4 w-4" />
             )}
           </button>
         </div>
-        <div className="mt-5">
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-white">
+        <div className="mt-4">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0f2924] dark:text-white">
             Create account
           </h1>
-          <p className="mt-1 text-xs text-purple-100/85">
+          <p className="mt-1 text-xs font-medium text-slate-600 dark:text-zinc-400">
             Start splitting bills fairly in 30 seconds.
           </p>
         </div>

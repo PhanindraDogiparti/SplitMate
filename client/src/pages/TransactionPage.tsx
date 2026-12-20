@@ -389,7 +389,7 @@ export default function TransactionPage() {
       >
         <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200/90 bg-white dark:border-zinc-800 dark:bg-zinc-900">
           <div className="text-center">
-            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-3 border-indigo-600 border-t-transparent" />
+            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-3 border-[#0f2924] dark:border-emerald-500 border-t-transparent" />
             <p className="mt-4 text-xs font-medium text-slate-500 dark:text-zinc-400">
               Loading transactions...
             </p>
@@ -414,7 +414,7 @@ export default function TransactionPage() {
           <button
             type="button"
             onClick={() => void fetchTransactions(false)}
-            className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+            className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 px-4 text-xs font-semibold text-white hover:brightness-110 cursor-pointer"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Retry
@@ -475,10 +475,10 @@ export default function TransactionPage() {
         <section className="grid grid-cols-2 gap-4 lg:grid-cols-3">
           <div className="min-w-0 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="truncate text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              <span className="truncate text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-indigo-400">
                 Paid by You ({summary.paidByYouCount})
               </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e6f7f1] text-emerald-700 dark:bg-indigo-950 dark:text-indigo-400">
                 <Wallet className="h-4 w-4" />
               </span>
             </div>
@@ -509,14 +509,14 @@ export default function TransactionPage() {
 
           <div className="col-span-2 min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-2xs lg:col-span-1 dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="truncate text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              <span className="truncate text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-indigo-400">
                 Settled Up ({summary.settledCount})
               </span>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e6f7f1] text-emerald-700 dark:bg-indigo-950 dark:text-indigo-400">
                 <ArrowLeftRight className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-2.5 truncate font-display text-2xl font-extrabold text-indigo-600 tabular-nums dark:text-indigo-400">
+            <p className="mt-2.5 truncate font-display text-2xl font-extrabold text-emerald-700 tabular-nums dark:text-indigo-400">
               {formatINR(summary.totalSettledVolume)}
             </p>
             <p className="mt-1 truncate text-xs text-slate-500 dark:text-zinc-400">
@@ -555,14 +555,14 @@ export default function TransactionPage() {
               onClick={openFilterModal}
               className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition cursor-pointer ${
                 activeFilterCount > 0
-                  ? "border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                  ? "border-indigo-300 bg-[#e6f7f1] text-[#0f2924] dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span>Filters</span>
               {activeFilterCount > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-[10px] font-bold text-white">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 px-1.5 text-[10px] font-bold text-white">
                   {activeFilterCount}
                 </span>
               )}
@@ -574,32 +574,32 @@ export default function TransactionPage() {
         {activeFilterCount > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
             {activeTab !== "ALL" && (
-              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
+              <span className="rounded-lg bg-[#e6f7f1] px-2.5 py-1 text-[11px] font-semibold text-[#0f2924] dark:bg-indigo-950/70 dark:text-indigo-300">
                 View: {activeTab.replace(/_/g, " ")}
               </span>
             )}
             {dateFilter !== "ALL" && (
-              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
+              <span className="rounded-lg bg-[#e6f7f1] px-2.5 py-1 text-[11px] font-semibold text-[#0f2924] dark:bg-indigo-950/70 dark:text-indigo-300">
                 Calendar: {dateFilter.replace(/_/g, " ")}
               </span>
             )}
             {selectedGroup !== "ALL" && (
-              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
+              <span className="rounded-lg bg-[#e6f7f1] px-2.5 py-1 text-[11px] font-semibold text-[#0f2924] dark:bg-indigo-950/70 dark:text-indigo-300">
                 Group: {selectedGroup}
               </span>
             )}
             {kindFilter !== "ALL" && (
-              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
+              <span className="rounded-lg bg-[#e6f7f1] px-2.5 py-1 text-[11px] font-semibold text-[#0f2924] dark:bg-indigo-950/70 dark:text-indigo-300">
                 Type: {kindFilter}
               </span>
             )}
             {statusFilter !== "ALL" && (
-              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
+              <span className="rounded-lg bg-[#e6f7f1] px-2.5 py-1 text-[11px] font-semibold text-[#0f2924] dark:bg-indigo-950/70 dark:text-indigo-300">
                 Status: {statusFilter}
               </span>
             )}
             {sortBy !== "RECENT" && (
-              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
+              <span className="rounded-lg bg-[#e6f7f1] px-2.5 py-1 text-[11px] font-semibold text-[#0f2924] dark:bg-indigo-950/70 dark:text-indigo-300">
                 Sorted
               </span>
             )}
@@ -621,7 +621,7 @@ export default function TransactionPage() {
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="mt-3.5 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-indigo-600 hover:bg-slate-50 dark:border-zinc-700 dark:text-indigo-400 cursor-pointer"
+                  className="mt-3.5 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-slate-50 dark:border-zinc-700 dark:text-indigo-400 cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Reset Filters
@@ -653,9 +653,9 @@ export default function TransactionPage() {
                         <div
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                             isSettlement
-                              ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400"
+                              ? "bg-[#e6f7f1] text-emerald-700 dark:bg-indigo-950/70 dark:text-indigo-400"
                               : tx.paidByYou
-                                ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400"
+                                ? "bg-[#e6f7f1] text-emerald-700 dark:bg-indigo-950/70 dark:text-indigo-400"
                                 : "bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-400"
                           }`}
                         >
@@ -679,9 +679,9 @@ export default function TransactionPage() {
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                 isSettlement
-                                  ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                                  ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-indigo-950 dark:text-indigo-300"
                                   : tx.paidByYou
-                                    ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                                    ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-indigo-950 dark:text-indigo-300"
                                     : "bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-400"
                               }`}
                             >
@@ -701,7 +701,7 @@ export default function TransactionPage() {
                         <span
                           className={`whitespace-nowrap font-display text-sm font-extrabold tabular-nums ${
                             isSettlement || tx.status === "COMPLETED" || tx.netImpact > 0
-                              ? "text-indigo-600 dark:text-indigo-400"
+                              ? "text-emerald-700 dark:text-indigo-400"
                               : tx.netImpact < 0
                                 ? "text-rose-600 dark:text-rose-400"
                                 : "text-slate-700 dark:text-zinc-300"
@@ -716,7 +716,7 @@ export default function TransactionPage() {
 
                         <ChevronDown
                           className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
-                            isExpanded ? "rotate-180 text-indigo-600" : ""
+                            isExpanded ? "rotate-180 text-emerald-700" : ""
                           }`}
                         />
                       </div>
@@ -742,7 +742,7 @@ export default function TransactionPage() {
                           <span
                             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                               tx.status === "COMPLETED"
-                                ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                                ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-indigo-950 dark:text-indigo-300"
                                 : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
                             }`}
                           >
@@ -793,7 +793,7 @@ export default function TransactionPage() {
                             <p
                               className={`mt-0.5 font-display text-sm font-extrabold tabular-nums ${
                                 isSettlement || tx.status === "COMPLETED" || tx.netImpact > 0
-                                  ? "text-indigo-600 dark:text-indigo-400"
+                                  ? "text-emerald-700 dark:text-indigo-400"
                                   : tx.netImpact < 0
                                     ? "text-rose-600 dark:text-rose-400"
                                     : "text-slate-600 dark:text-zinc-300"
@@ -862,7 +862,7 @@ export default function TransactionPage() {
           >
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-zinc-800">
               <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e6f7f1] text-emerald-700 dark:bg-indigo-950 dark:text-indigo-400">
                   <SlidersHorizontal className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
@@ -915,7 +915,7 @@ export default function TransactionPage() {
                       onClick={() => setDraftTab(item.id)}
                       className={`min-h-9 rounded-xl border px-2.5 py-2 text-xs font-semibold transition cursor-pointer ${
                         draftTab === item.id
-                          ? "border-indigo-600 bg-indigo-600 text-white shadow-2xs"
+                          ? "border-[#0f2924] dark:border-emerald-500 bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 text-white shadow-2xs"
                           : "border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
                       }`}
                     >
@@ -952,7 +952,7 @@ export default function TransactionPage() {
                 </div>
 
                 {draftDateFilter === "CUSTOM" && (
-                  <div className="mt-2.5 grid grid-cols-2 gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50/40 p-3 dark:border-indigo-900/40 dark:bg-indigo-950/25">
+                  <div className="mt-2.5 grid grid-cols-2 gap-2.5 rounded-xl border border-indigo-100 bg-[#e6f7f1]/40 p-3 dark:border-indigo-900/40 dark:bg-indigo-950/25">
                     <div className="min-w-0">
                       <label
                         htmlFor="tx-from-date"
@@ -1105,7 +1105,7 @@ export default function TransactionPage() {
               <button
                 type="button"
                 onClick={applyFilterModal}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700 sm:px-5 cursor-pointer"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 px-4 text-xs font-bold text-white shadow-xs transition hover:brightness-110 sm:px-5 cursor-pointer"
               >
                 <Check className="h-4 w-4" />
                 Apply Filters

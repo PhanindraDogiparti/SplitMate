@@ -517,7 +517,7 @@ export default function FriendsPage() {
     <AppLayout
       title="Friends"
       headerActions={
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => {
@@ -525,7 +525,7 @@ export default function FriendsPage() {
               if (searchOpen) setSearchQuery("");
             }}
             aria-label="Search friends"
-            className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-600 lg:hover:bg-slate-100 lg:dark:text-zinc-300 lg:dark:hover:bg-zinc-800 cursor-pointer"
+            className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 lg:h-9 lg:w-9 lg:border-0 lg:bg-transparent lg:shadow-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 lg:dark:bg-transparent lg:dark:hover:bg-zinc-800 cursor-pointer"
           >
             {searchOpen ? <X className="h-4 w-4 lg:h-4.5 lg:w-4.5" /> : <Search className="h-4 w-4 lg:h-4.5 lg:w-4.5" />}
           </button>
@@ -533,7 +533,7 @@ export default function FriendsPage() {
             type="button"
             onClick={() => setAddFriendOpen((prev) => !prev)}
             aria-label="Add friend"
-            className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 lg:h-9 lg:w-9 lg:bg-transparent lg:text-slate-700 lg:hover:bg-purple-50 lg:hover:text-purple-700 lg:dark:text-zinc-200 lg:dark:hover:bg-purple-950/50 lg:dark:hover:text-purple-400 cursor-pointer"
+            className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 lg:h-9 lg:w-9 lg:border-0 lg:bg-transparent lg:shadow-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 lg:dark:bg-transparent lg:dark:hover:bg-zinc-800 cursor-pointer"
           >
             <UserPlus className="h-4 w-4 lg:h-4.5 lg:w-4.5" />
           </button>
@@ -566,7 +566,7 @@ export default function FriendsPage() {
               placeholder="Search friend, group, or UPI..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pr-9 pl-10 text-sm outline-none focus:border-purple-600 focus:bg-white dark:border-zinc-800 dark:bg-zinc-900"
+              className="h-10 w-full rounded-2xl border border-slate-200 bg-white pr-9 pl-10 text-sm outline-none focus:border-[#0f2924] dark:border-zinc-800 dark:bg-zinc-900"
             />
           </div>
         )}
@@ -574,23 +574,23 @@ export default function FriendsPage() {
         {addFriendOpen && (
           <form
             onSubmit={handleAddFriend}
-            className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-900"
+            className="animate-page-enter flex items-center gap-2 rounded-2xl border border-emerald-200/80 bg-[#e6f7f1]/60 p-2.5 dark:border-zinc-800 dark:bg-zinc-900"
           >
             <div className="relative flex-1">
-              <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-emerald-700 dark:text-emerald-400" />
               <input
                 type="email"
                 required
                 placeholder="Add friend by email address..."
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm outline-none focus:border-purple-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm outline-none focus:border-[#0f2924] dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
               />
             </div>
             <button
               type="submit"
               disabled={addingFriend}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-purple-700 px-4 text-xs font-bold text-white transition hover:bg-purple-800 disabled:opacity-50 cursor-pointer"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#0f2924] px-4 text-xs font-bold text-white transition hover:brightness-110 disabled:opacity-50 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
             >
               {addingFriend ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
               <span>Add</span>
@@ -598,32 +598,43 @@ export default function FriendsPage() {
           </form>
         )}
 
-        {/* OVERALL BALANCE HEADLINE */}
-        <div className="flex items-center justify-between gap-2 py-1">
-          <p className="font-display text-base font-semibold text-slate-800 sm:text-lg dark:text-zinc-100">
-            {summary.netBalance < -0.01 ? (
-              <>
-                Overall, you owe{" "}
-                <span className="font-bold tabular-nums text-orange-600 dark:text-orange-400">
-                  {formatINR(Math.abs(summary.netBalance))}
-                </span>
-              </>
-            ) : summary.netBalance > 0.01 ? (
-              <>
-                Overall, you are owed{" "}
-                <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                  {formatINR(summary.netBalance)}
-                </span>
-              </>
-            ) : (
-              <span>Overall, all settled up</span>
-            )}
-          </p>
+        {/* OVERALL BALANCE CARD (EDITORIAL MINT & FOREST) */}
+        <div className="flex items-center justify-between gap-2.5 rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                summary.netBalance < -0.01
+                  ? "bg-orange-100 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400"
+                  : "bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300"
+              }`}
+            >
+              <Users className="h-4 w-4" />
+            </span>
+            <p className="truncate font-display text-sm font-bold text-[#0f2924] sm:text-base dark:text-zinc-100">
+              {summary.netBalance < -0.01 ? (
+                <>
+                  Overall, you need to give{" "}
+                  <span className="tabular-nums text-orange-600 dark:text-orange-400">
+                    {formatINR(Math.abs(summary.netBalance))}
+                  </span>
+                </>
+              ) : summary.netBalance > 0.01 ? (
+                <>
+                  Overall, you will receive{" "}
+                  <span className="tabular-nums text-emerald-700 dark:text-emerald-400">
+                    {formatINR(summary.netBalance)}
+                  </span>
+                </>
+              ) : (
+                <span>Overall, all settled up</span>
+              )}
+            </p>
+          </div>
 
           <button
             type="button"
             onClick={() => setQuickSplit((p) => ({ ...p, open: !p.open }))}
-            className="inline-flex h-8 items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-3 text-xs font-bold text-purple-700 hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950/50 dark:text-purple-300 cursor-pointer"
+            className="inline-flex h-8.5 shrink-0 items-center gap-1 rounded-full bg-[#e6f7f1] px-3.5 text-xs font-bold text-[#0f2924] transition hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>1-on-1</span>
@@ -634,12 +645,14 @@ export default function FriendsPage() {
         {quickSplit.open && (
           <form
             onSubmit={handleQuickSplitSubmit}
-            className="space-y-3 rounded-2xl border border-indigo-300 bg-white p-4 shadow-md sm:p-5 dark:border-indigo-700 dark:bg-zinc-900"
+            className="animate-page-enter space-y-3 rounded-3xl border border-emerald-200 bg-white p-4 shadow-md sm:p-5 dark:border-emerald-800 dark:bg-zinc-900"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Receipt className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                <h2 className="font-display text-sm font-bold text-slate-900 sm:text-base dark:text-white">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950 dark:text-emerald-300">
+                  <Receipt className="h-3.5 w-3.5" />
+                </span>
+                <h2 className="font-display text-sm font-bold text-[#0f2924] sm:text-base dark:text-white">
                   Quick 1-on-1 Split (50/50)
                 </h2>
               </div>
@@ -750,18 +763,18 @@ export default function FriendsPage() {
 
         {/* CONTENT AREA */}
         {loading ? (
-          <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white p-12 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex items-center justify-center rounded-3xl border border-slate-200/80 bg-white p-12 dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-center gap-2.5 text-sm font-semibold text-slate-700 dark:text-zinc-200">
-              <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
+              <Loader2 className="h-5 w-5 animate-spin text-[#0f2924] dark:text-emerald-400" />
               <span>Loading friends and balances...</span>
             </div>
           </div>
         ) : activeTab === "TRANSFERS" ? (
           <div className="space-y-3">
             {groupedTransfers.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-zinc-700 dark:bg-zinc-900">
-                <Handshake className="mx-auto h-8 w-8 text-indigo-500" />
-                <p className="mt-2 text-sm font-bold text-slate-900 dark:text-white">No pending group transfers</p>
+              <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-zinc-700 dark:bg-zinc-900">
+                <Handshake className="mx-auto h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+                <p className="mt-2 text-sm font-bold text-[#0f2924] dark:text-white">No pending group transfers</p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
                   Everyone across your shared groups is settled up!
                 </p>
@@ -774,10 +787,10 @@ export default function FriendsPage() {
                 return (
                   <div
                     key={grp.groupKey}
-                    className={`overflow-hidden rounded-2xl border transition ${
+                    className={`overflow-hidden rounded-3xl border transition ${
                       grp.involvesCurrentUser
-                        ? "border-indigo-300 bg-indigo-50/30 dark:border-indigo-700/70 dark:bg-indigo-950/20"
-                        : "border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+                        ? "border-emerald-200 bg-[#e6f7f1]/40 dark:border-emerald-800/70 dark:bg-emerald-950/20"
+                        : "border-slate-200/80 bg-white dark:border-zinc-800 dark:bg-zinc-900"
                     }`}
                   >
                     <button
@@ -787,26 +800,26 @@ export default function FriendsPage() {
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 font-display text-sm font-bold text-slate-900 sm:text-base dark:text-white">
-                            <FolderKanban className="h-4 w-4 text-indigo-500" />
+                          <span className="inline-flex items-center gap-1.5 font-display text-sm font-bold text-[#0f2924] sm:text-base dark:text-white">
+                            <FolderKanban className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                             {grp.groupName}
                           </span>
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-zinc-800 dark:text-zinc-300">
+                          <span className="rounded-full bg-[#f8f7f4] px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-zinc-800 dark:text-zinc-300">
                             {grp.transfers.length} {grp.transfers.length === 1 ? "transfer" : "transfers"}
                           </span>
-                          <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                          <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                             {isOpen ? "Hide breakdown" : "Group breakdown"}
                           </span>
                         </div>
                       </div>
 
                       <div className="flex shrink-0 items-center gap-2">
-                        <span className="font-display text-sm font-black tabular-nums text-indigo-600 sm:text-base dark:text-indigo-400">
+                        <span className="font-display text-sm font-black tabular-nums text-[#0f2924] sm:text-base dark:text-emerald-300">
                           {formatINR(grp.totalPending)}
                         </span>
                         <ChevronDown
                           className={`h-4 w-4 text-slate-400 transition-transform ${
-                            isOpen ? "rotate-180 text-indigo-600" : ""
+                            isOpen ? "rotate-180 text-[#0f2924]" : ""
                           }`}
                         />
                       </div>

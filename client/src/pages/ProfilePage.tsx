@@ -466,7 +466,7 @@ export default function ProfilePage() {
           type="button"
           disabled={saving}
           onClick={(e) => void handleSaveProfile(e)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-purple-700 px-3.5 text-xs font-bold text-white transition hover:bg-purple-800 disabled:opacity-60 cursor-pointer"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#0f2924] px-3.5 text-xs font-bold text-white transition hover:brightness-110 disabled:opacity-60 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
         >
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
           <span>{saving ? "Saving..." : "Save"}</span>
@@ -491,7 +491,7 @@ export default function ProfilePage() {
         {/* CLEAN ACCOUNT HEADER ROW */}
         <div className="flex items-center justify-between gap-3 py-1">
           <div className="flex min-w-0 items-center gap-3.5">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-purple-700 font-display text-lg font-extrabold text-white">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#0f2924] font-display text-lg font-extrabold text-white dark:bg-emerald-500 dark:text-zinc-950">
               {initials || "U"}
             </div>
             <div className="min-w-0">
@@ -505,7 +505,7 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={handleCopyUpi}
-                  className="mt-1 inline-flex items-center gap-1 rounded-full bg-purple-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 cursor-pointer"
+                  className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#e6f7f1] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
                 >
                   <span>{upiId}</span>
                   {copiedUpi ? (
@@ -556,7 +556,7 @@ export default function ProfilePage() {
             </div>
 
             <div className="flex items-center gap-3 px-4 py-3">
-              <Wallet className="h-4 w-4 shrink-0 text-purple-600 dark:text-purple-400" />
+              <Wallet className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
               <div className="min-w-0 flex-1">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   UPI ID (for settlements)
@@ -626,7 +626,7 @@ export default function ProfilePage() {
                 type="checkbox"
                 checked={notifyExpenses}
                 onChange={(e) => setNotifyExpenses(e.target.checked)}
-                className="h-4 w-4 rounded accent-purple-700"
+                className="h-4 w-4 rounded accent-[#0f2924] dark:accent-emerald-500"
               />
             </label>
 
@@ -646,13 +646,13 @@ export default function ProfilePage() {
                 type="checkbox"
                 checked={notifySettlements}
                 onChange={(e) => setNotifySettlements(e.target.checked)}
-                className="h-4 w-4 rounded accent-purple-700"
+                className="h-4 w-4 rounded accent-[#0f2924] dark:accent-emerald-500"
               />
             </label>
 
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <div className="flex items-center gap-3">
-                <BellRing className="h-4 w-4 text-purple-700 dark:text-purple-400" />
+                <BellRing className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                 <div>
                   <p className="text-xs font-bold text-slate-900 dark:text-white">
                     Device Push Notifications
@@ -677,7 +677,7 @@ export default function ProfilePage() {
                     className={`rounded-full px-3 py-1 text-[11px] font-bold transition cursor-pointer ${
                       pushPermission === "granted" && pushAlertsEnabled
                         ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                        : "bg-purple-700 text-white"
+                        : "bg-[#0f2924] text-white dark:bg-emerald-500 dark:text-zinc-950"
                     }`}
                   >
                     {pushPermission === "granted" && pushAlertsEnabled ? "Enabled" : "Enable"}
@@ -696,7 +696,7 @@ export default function ProfilePage() {
             {(canInstall || isIOS || isStandalone) && (
               <div className="flex items-center justify-between gap-2 px-4 py-3">
                 <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-zinc-300">
-                  <Smartphone className="h-4 w-4 text-purple-700 dark:text-purple-400" />
+                  <Smartphone className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                   {isStandalone ? (
                     <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                       Installed as SplitMate App
@@ -713,7 +713,7 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={() => void promptInstall()}
-                    className="inline-flex items-center gap-1 rounded-full bg-purple-700 px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#0f2924] px-3 py-1 text-[11px] font-bold text-white dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
                   >
                     <Download className="h-3 w-3" />
                     Install
@@ -726,7 +726,7 @@ export default function ProfilePage() {
           <button
             type="submit"
             disabled={saving}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-purple-700 text-sm font-bold text-white shadow-sm transition hover:bg-purple-800 disabled:opacity-60 cursor-pointer"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#0f2924] text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             <span>{saving ? "Saving..." : "Save changes"}</span>

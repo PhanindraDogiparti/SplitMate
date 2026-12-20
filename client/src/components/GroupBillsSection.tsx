@@ -11,13 +11,13 @@ import {
   Hotel,
   Lightbulb,
   Lock,
-  Pencil,
   Plus,
   Receipt,
   RotateCcw,
   Search,
   ShoppingBag,
   SlidersHorizontal,
+  SquarePen,
   Trash2,
   Utensils,
   Wifi,
@@ -261,7 +261,7 @@ export default function GroupBillsSection({
                 onClick={() => setEntryTypeFilter(pill.id)}
                 className={`h-7 shrink-0 rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer ${
                   entryTypeFilter === pill.id
-                    ? "bg-purple-700 text-white"
+                    ? "bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-zinc-800 dark:text-zinc-300"
                 }`}
               >
@@ -294,7 +294,7 @@ export default function GroupBillsSection({
               aria-label="Search group expenses"
               className={`flex h-8 w-8 items-center justify-center rounded-full transition cursor-pointer ${
                 searchOpen || searchExpense
-                  ? "bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300"
+                  ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-purple-950/50 dark:text-purple-300"
                   : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300"
               }`}
             >
@@ -307,13 +307,13 @@ export default function GroupBillsSection({
               aria-label="Filter expenses"
               className={`relative flex h-8 w-8 items-center justify-center rounded-full transition cursor-pointer ${
                 activeFilterCount > 0
-                  ? "bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300"
+                  ? "bg-[#e6f7f1] text-[#0f2924] dark:bg-purple-950/50 dark:text-purple-300"
                   : "text-slate-600 hover:bg-slate-100 dark:text-zinc-300"
               }`}
             >
               <SlidersHorizontal className="h-4 w-4" />
               {activeFilterCount > 0 && (
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-purple-700" />
+                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950" />
               )}
             </button>
           </div>
@@ -346,7 +346,7 @@ export default function GroupBillsSection({
             {expensesList.length === 0 && settlementsList.length === 0 && (
               <Link
                 to={`/expenses?groupId=${groupId}`}
-                className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white hover:bg-indigo-700"
+                className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0f2924] dark:bg-emerald-500 dark:text-zinc-950 px-4 text-xs font-bold text-white hover:brightness-110"
               >
                 <Plus className="h-4 w-4" />
                 Add First Expense
@@ -460,80 +460,92 @@ export default function GroupBillsSection({
                   key={`bill-${exp.id}`}
                   className={`py-2 ${isFlashing ? "animate-settled-flash" : ""}`}
                 >
-                  {/* CLEAN DATE-COLUMN ROW -> REDIRECTS TO EXPENSE DETAIL PAGE */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate(`/expenses/${exp.id}?groupId=${encodeURIComponent(groupId)}`, {
-                        state: {
-                          expense: exp,
-                          groupId,
-                          currencyCode,
-                          currentUserMemberId,
-                        },
-                      })
-                    }
-                    className="flex w-full items-center gap-3 py-1.5 text-left transition hover:bg-slate-50/70 dark:hover:bg-zinc-900/40 cursor-pointer"
-                  >
-                    <div className="w-8 shrink-0 text-center leading-tight">
-                      <p className="text-[10px] font-medium uppercase text-slate-400">{expMonth}</p>
-                      <p className="text-sm font-semibold text-slate-600 dark:text-zinc-300">{expDay}</p>
-                    </div>
-
-                    <span
-                      aria-hidden="true"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                  {/* CLEAN DATE-COLUMN ROW -> REDIRECTS TO EXPENSE DETAIL PAGE + QUICK EDIT */}
+                  <div className="flex w-full items-center gap-2 py-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(`/expenses/${exp.id}?groupId=${encodeURIComponent(groupId)}`, {
+                          state: {
+                            expense: exp,
+                            groupId,
+                            currencyCode,
+                            currentUserMemberId,
+                          },
+                        })
+                      }
+                      className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-0.5 text-left transition hover:bg-slate-50/70 dark:hover:bg-zinc-900/40 cursor-pointer"
                     >
-                      <CategoryIcon className="h-4.5 w-4.5 stroke-[1.7]" />
-                    </span>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <h3
-                          className={`truncate text-sm font-semibold ${
-                            exp.isSettled
-                              ? "text-slate-400 line-through dark:text-zinc-500"
-                              : "text-slate-900 dark:text-white"
-                          }`}
-                        >
-                          {exp.title}
-                        </h3>
-                        {exp.isSettled && (
-                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                        )}
+                      <div className="w-8 shrink-0 text-center leading-tight">
+                        <p className="text-[10px] font-medium uppercase text-slate-400">{expMonth}</p>
+                        <p className="text-sm font-semibold text-slate-600 dark:text-zinc-300">{expDay}</p>
                       </div>
-                      <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
-                        {notInvolved
-                          ? "You are not involved"
-                          : `${exp.paidById === currentUserMemberId ? "You" : exp.paidByName} paid ${formatINR(exp.totalAmount, currencyCode)}`}
-                      </p>
-                    </div>
 
-                    {!notInvolved && (hasLent || owes) && (
-                      <div className="shrink-0 text-right">
-                        <p
-                          className={`text-[10px] font-medium ${
-                            hasLent
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : "text-orange-600 dark:text-orange-400"
-                          }`}
-                        >
-                          {hasLent ? "you lent" : "you owe"}
+                      <span
+                        aria-hidden="true"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                      >
+                        <CategoryIcon className="h-4.5 w-4.5 stroke-[1.7]" />
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <h3
+                            className={`truncate text-sm font-semibold ${
+                              exp.isSettled
+                                ? "text-slate-400 line-through dark:text-zinc-500"
+                                : "text-slate-900 dark:text-white"
+                            }`}
+                          >
+                            {exp.title}
+                          </h3>
+                          {exp.isSettled && (
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                          )}
+                        </div>
+                        <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
+                          {notInvolved
+                            ? "You are not involved"
+                            : `${exp.paidById === currentUserMemberId ? "You" : exp.paidByName} paid ${formatINR(exp.totalAmount, currencyCode)}`}
                         </p>
-                        <p
-                          className={`text-sm font-bold tabular-nums ${
-                            exp.isSettled
-                              ? "line-through text-slate-400 dark:text-zinc-500"
-                              : hasLent
+                      </div>
+
+                      {!notInvolved && (hasLent || owes) && (
+                        <div className="shrink-0 text-right">
+                          <p
+                            className={`text-[10px] font-medium ${
+                              hasLent
                                 ? "text-emerald-600 dark:text-emerald-400"
                                 : "text-orange-600 dark:text-orange-400"
-                          }`}
-                        >
-                          {formatINR(Math.abs(netDiff), currencyCode)}
-                        </p>
-                      </div>
-                    )}
-                  </button>
+                            }`}
+                          >
+                            {hasLent ? "you lent" : "you owe"}
+                          </p>
+                          <p
+                            className={`text-sm font-bold tabular-nums ${
+                              exp.isSettled
+                                ? "line-through text-slate-400 dark:text-zinc-500"
+                                : hasLent
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : "text-orange-600 dark:text-orange-400"
+                            }`}
+                          >
+                            {formatINR(Math.abs(netDiff), currencyCode)}
+                          </p>
+                        </div>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onEditExpense(exp)}
+                      aria-label={`Edit ${exp.title}`}
+                      title="Edit expense"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-[#e6f7f1] hover:text-[#0f2924] dark:text-zinc-500 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300 cursor-pointer"
+                    >
+                      <SquarePen className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               );
             })}
