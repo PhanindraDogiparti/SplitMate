@@ -699,6 +699,7 @@ export default function AppLayout({
       <nav className="fixed right-3 left-3 bottom-[max(0.65rem,env(safe-area-inset-bottom))] z-40 flex h-15 items-center justify-around rounded-full border border-slate-200/80 bg-white/95 px-2 shadow-xl shadow-slate-900/5 backdrop-blur-lg lg:hidden dark:border-zinc-800 dark:bg-zinc-900/95">
         <NavLink
           to="/group"
+          replace
           className={({ isActive }) =>
             `flex flex-col items-center gap-0.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition active:scale-90 ${
               isActive
@@ -717,6 +718,7 @@ export default function AppLayout({
 
         <NavLink
           to="/friends"
+          replace
           className={({ isActive }) =>
             `flex flex-col items-center gap-0.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition active:scale-90 ${
               isActive
@@ -735,6 +737,7 @@ export default function AppLayout({
 
         <NavLink
           to="/transactions"
+          replace
           className={({ isActive }) =>
             `relative flex flex-col items-center gap-0.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition active:scale-90 ${
               isActive
@@ -758,6 +761,7 @@ export default function AppLayout({
 
         <NavLink
           to="/profile"
+          replace
           className={({ isActive }) =>
             `flex flex-col items-center gap-0.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition active:scale-90 ${
               isActive

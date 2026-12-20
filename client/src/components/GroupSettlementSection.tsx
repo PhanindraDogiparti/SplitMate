@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   BellRing,
@@ -52,6 +53,7 @@ interface GroupSettlementSectionProps {
   membersList: SettlementMember[];
   pendingTransfers: PendingTransferItem[];
   formatINR: (value: number, currency?: string) => string;
+  errorText?: string | null;
   onCloseMobile?: () => void;
   onError: (message: string) => void;
   onApplySettlement: (params: {
@@ -72,12 +74,14 @@ export default function GroupSettlementSection({
   membersList,
   pendingTransfers,
   formatINR,
+  errorText,
   onCloseMobile,
   onError,
   onApplySettlement,
 }: GroupSettlementSectionProps) {
   const [copiedUpi, setCopiedUpi] = useState<string | null>(null);
   const [remindedId, setRemindedId] = useState<string | null>(null);
+  const [selectedTransferId, setSelectedTransferId] = useState<string>("");
   const [customPayTransferId, setCustomPayTransferId] = useState<string | null>(null);
   const [customPayAmount, setCustomPayAmount] = useState<string>("");
   const [customPayMethod, setCustomPayMethod] = useState<string>("UPI");
@@ -101,17 +105,18 @@ export default function GroupSettlementSection({
   const [manualRefId, setManualRefId] = useState("");
 
   const currentMember = membersList.find((m) => m.id === currentUserMemberId);
+  const payableTransfers = currentUserMemberId
+    ? pendingTransfers.filter((tr) => tr.fromId === currentUserMemberId)
+    : pendingTransfers;
   const canUseCustomSettle =
-    !currentUserMemberId ||
-    Math.abs(currentMember?.netBalance ?? 0) > 0.009;
+    !currentUserMemberId || (currentMember?.netBalance ?? 0) < -0.009;
   const customFromOptions =
     currentMember && currentMember.netBalance < -0.009
       ? [currentMember]
       : membersList.filter((m) => m.netBalance < -0.009);
-  const customToOptions =
-    currentMember && currentMember.netBalance > 0.009
-      ? [currentMember]
-      : membersList.filter((m) => m.netBalance > 0.009);
+  const customToOptions = membersList.filter(
+    (m) => m.netBalance > 0.009 && m.id !== currentUserMemberId,
+  );
 
   function triggerPaymentAchievement(fromName: string, toName: string, amount: number) {
     setPaymentSuccess({ fromName, toName, amount });
@@ -289,6 +294,25 @@ export default function GroupSettlementSection({
       </div>
 
       <div className="flex flex-1 flex-col justify-center overflow-hidden lg:block lg:overflow-visible">
+      {errorText && (
+        <div
+          role="alert"
+          className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/50 dark:text-rose-300"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{errorText}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onError("")}
+            aria-label="Dismiss error"
+            className="rounded-lg p-0.5 text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/40 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {showCustomSettleForm && canUseCustomSettle && (
         <form
@@ -432,28 +456,54 @@ export default function GroupSettlementSection({
         </form>
       )}
 
-      {pendingTransfers.length === 0 ? (
+      {payableTransfers.length === 0 ? (
         <div className="mt-3 rounded-2xl border border-emerald-200/80 bg-[#e6f7f1] p-5 text-center dark:border-emerald-800/60 dark:bg-emerald-950/35">
           <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-600 dark:text-emerald-400" />
           <p className="mt-2 text-sm font-bold text-[#0f2924] dark:text-emerald-200">
-            You are settled up!
+            Nothing to pay!
           </p>
           <p className="mt-0.5 text-xs text-emerald-800 dark:text-emerald-300">
-            No pending payments involving you.
+            You don&apos;t owe anyone in this group.
           </p>
         </div>
-      ) : (
-        <div className="flex flex-1 flex-col justify-between py-4 lg:mt-3 lg:block lg:space-y-2.5 lg:py-0">
-          {pendingTransfers.map((tr) => {
-            const isCustomOpen = customPayTransferId === tr.id;
-            const involvesMe =
-              tr.fromId === currentUserMemberId || tr.toId === currentUserMemberId;
+      ) : (() => {
+        const tr =
+          payableTransfers.find((item) => item.id === selectedTransferId) || payableTransfers[0];
+        const isCustomOpen = customPayTransferId === tr.id;
+        return (
+          <div className="flex flex-1 flex-col justify-between py-2 lg:mt-3 lg:block lg:space-y-3 lg:py-0">
+            {payableTransfers.length > 1 && (
+              <div className="mx-auto w-full max-w-sm">
+                <label className="mb-1 block text-left text-[11px] font-bold uppercase tracking-wider text-[#0f2924]/70 dark:text-emerald-300/80">
+                  Select who to pay ({payableTransfers.length} pending)
+                </label>
+                <div className="relative">
+                  <select
+                    value={tr.id}
+                    onChange={(e) => {
+                      setSelectedTransferId(e.target.value);
+                      setCustomPayTransferId(null);
+                    }}
+                    className="h-10 w-full appearance-none rounded-2xl border border-emerald-200/80 bg-white pr-9 pl-3.5 text-xs font-bold text-[#0f2924] shadow-2xs outline-none focus:border-[#0f2924] dark:border-zinc-700 dark:bg-zinc-900 dark:text-white cursor-pointer"
+                  >
+                    {payableTransfers.map((item) => {
+                      const toLabel = item.toId === currentUserMemberId ? "You" : item.toName;
+                      return (
+                        <option key={item.id} value={item.id}>
+                          Pay {toLabel} ({formatINR(item.amount, currencyCode)})
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400" />
+                </div>
+              </div>
+            )}
 
-            return (
-              <div
-                key={tr.id}
-                className="animate-receipt-drop relative flex flex-1 flex-col items-center justify-between py-2 text-center lg:block lg:rounded-3xl lg:border lg:border-slate-200/80 lg:bg-white lg:px-5 lg:py-6 dark:lg:border-zinc-800 dark:lg:bg-zinc-900"
-              >
+            <div
+              key={tr.id}
+              className="animate-receipt-drop relative flex flex-1 flex-col items-center justify-between py-2 text-center lg:block lg:rounded-3xl lg:border lg:border-slate-200/80 lg:bg-white lg:px-5 lg:py-6 dark:lg:border-zinc-800 dark:lg:bg-zinc-900"
+            >
                 <div className="flex w-full flex-1 flex-col items-center justify-center space-y-5">
                 {/* WHOM TO WHOM TWO-ICON ROW WITH NAMES BELOW */}
                 <div className="flex items-start justify-center gap-6">
@@ -613,10 +663,9 @@ export default function GroupSettlementSection({
                   </button>
                 </div>
               </div>
-            );
-          })}
-        </div>
-      )}
+          </div>
+        );
+      })()}
       </div>
     </div>
   );

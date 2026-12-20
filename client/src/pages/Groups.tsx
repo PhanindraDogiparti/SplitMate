@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
@@ -883,57 +884,65 @@ export default function GroupsPage() {
         </div>
       </div>
 
-      {/* FILTER & SORT MODAL */}
-      {filterModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-xs sm:p-4">
-          <div className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-zinc-800">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
-                  <Filter className="h-4 w-4" />
+      {/* FILTER & SORT MODAL (PORTALED TO BODY FOR MOBILE) */}
+      {filterModalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            onClick={() => setFilterModalOpen(false)}
+            className="fixed inset-0 z-[95] flex items-end justify-center bg-slate-950/50 backdrop-blur-xs sm:items-center sm:p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="animate-page-enter max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl dark:border-zinc-800 dark:bg-zinc-900"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-zinc-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950 dark:text-emerald-300">
+                    <Filter className="h-4 w-4" />
+                  </div>
+                  <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                    Filter &amp; Sort Groups
+                  </h3>
                 </div>
-                <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                  Filter &amp; Sort Groups
-                </h3>
+                <button
+                  type="button"
+                  onClick={() => setFilterModalOpen(false)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setFilterModalOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
 
-            <div className="mt-5 space-y-5">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                  Balance Status
-                </label>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      ["ALL", "All Balances"],
-                      ["TO_RECEIVE", "To Receive"],
-                      ["TO_GIVE", "To Give"],
-                      ["SETTLED", "Settled Up"],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setDraftFilters((p) => ({ ...p, balance: id }))}
-                      className={`h-9 rounded-xl border px-3 text-xs font-semibold transition cursor-pointer ${
-                        draftFilters.balance === id
-                          ? "border-indigo-600 bg-indigo-600 text-white"
-                          : "border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
+              <div className="mt-5 space-y-5">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                    Balance Status
+                  </label>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        ["ALL", "All Balances"],
+                        ["TO_RECEIVE", "To Receive"],
+                        ["TO_GIVE", "To Give"],
+                        ["SETTLED", "Settled Up"],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setDraftFilters((p) => ({ ...p, balance: id }))}
+                        className={`h-9 rounded-xl border px-3 text-xs font-semibold transition cursor-pointer ${
+                          draftFilters.balance === id
+                            ? "border-[#0f2924] bg-[#0f2924] text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950"
+                            : "border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
@@ -1002,7 +1011,8 @@ export default function GroupsPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {/* UNIFIED CREATE / EDIT GROUP MODAL (EDITORIAL MINT FULL PAGE ON MOBILE) */}

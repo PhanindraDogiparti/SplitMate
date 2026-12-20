@@ -997,6 +997,18 @@ async function deleteExpense(groupId, expenseId) {
     }
 
     await transaction.execute({
+      sql: 'DELETE FROM expense_comments WHERE expense_id = ?',
+      args: [expenseId],
+    });
+    await transaction.execute({
+      sql: 'DELETE FROM expense_payers WHERE expense_id = ?',
+      args: [expenseId],
+    });
+    await transaction.execute({
+      sql: 'DELETE FROM expense_splits WHERE expense_id = ?',
+      args: [expenseId],
+    });
+    await transaction.execute({
       sql: 'DELETE FROM expenses WHERE id = ?',
       args: [expenseId],
     });

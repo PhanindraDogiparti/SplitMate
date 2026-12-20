@@ -353,6 +353,15 @@ export default function Expenses() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!showSplitTable) return;
+    window.history.pushState({ splitmateOverlay: "splitTable" }, "");
+    const onPopState = () => {
+      setShowSplitTable(false);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+    };
   }, [showSplitTable]);
 
   const totalPaise = useMemo(() => {
@@ -515,9 +524,11 @@ export default function Expenses() {
       window.dispatchEvent(new Event("splitmate:expenses-updated"));
       window.dispatchEvent(new Event("splitmate:notifications-refresh"));
       if (isEditing) {
-        navigate(`/expenses/${encodeURIComponent(editExpenseId)}?groupId=${encodeURIComponent(selectedGroup.id)}`);
+        navigate(`/expenses/${encodeURIComponent(editExpenseId)}?groupId=${encodeURIComponent(selectedGroup.id)}`, {
+          replace: true,
+        });
       } else {
-        navigate(`/groups/${selectedGroup.id}`);
+        navigate(`/groups/${selectedGroup.id}`, { replace: true });
       }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Failed to save expense.");
