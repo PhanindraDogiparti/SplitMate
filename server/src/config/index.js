@@ -2,10 +2,11 @@ require('dotenv').config();
 const crypto = require('crypto');
 
 const nodeEnv = process.env.NODE_ENV || 'development';
-const jwtSecret = process.env.JWT_SECRET;
-if (!jwtSecret && nodeEnv === 'production') {
-  throw new Error('JWT_SECRET environment variable is required in production.');
-}
+const jwtSecret =
+  process.env.JWT_SECRET ||
+  (process.env.TURSO_AUTH_TOKEN
+    ? crypto.createHash('sha256').update(process.env.TURSO_AUTH_TOKEN).digest('hex')
+    : 'splitmate-jwt-secret-key-2026');
 
 module.exports = {
   port: process.env.PORT || 5001,
@@ -18,7 +19,7 @@ module.exports = {
   },
 
   jwt: {
-    secret: jwtSecret || crypto.randomBytes(32).toString('hex'),
+    secret: jwtSecret,
     expiresIn: '7d',
   },
 
