@@ -217,11 +217,24 @@ function computeGroupTransfers(group: GroupItem) {
   return transfers;
 }
 
+const GROUPS_CACHE_KEY = "splitmate_groups_cache_v1";
+
 export default function GroupsPage() {
   const navigate = useNavigate();
 
-  const [groups, setGroups] = useState<GroupItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [groups, setGroups] = useState<GroupItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(GROUPS_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore cache parse errors
+    }
+    return [];
+  });
+  const [loading, setLoading] = useState(() => groups.length === 0);
   const [error, setError] = useState<string | null>(null);
 
   // Filter & Sort States
@@ -248,24 +261,40 @@ export default function GroupsPage() {
     loadingId: string | null;
   }>({ open: false, groupId: "", loadingId: null });
 
-  const fetchGroups = useCallback(async () => {
-    setLoading(true);
+  const fetchGroups = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const res = await fetch(`${API_BASE_URL}/api/v1/groups`, { headers: getAuthHeaders() });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.message || "Failed to load groups.");
       const list = Array.isArray(payload.data) ? payload.data : Array.isArray(payload) ? payload : [];
-      setGroups(list.map((item: Record<string, unknown>) => normalizeGroupFromApi(item)));
+      const normalized = list.map((item: Record<string, unknown>) => normalizeGroupFromApi(item));
+      setGroups(normalized);
+      try {
+        localStorage.setItem(GROUPS_CACHE_KEY, JSON.stringify(normalized));
+      } catch {
+        // ignore storage quota errors
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : `Could not connect to backend.`);
+      if (!silent) {
+        setError(err instanceof Error ? err.message : `Could not connect to backend.`);
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchGroups();
+    void fetchGroups(groups.length > 0);
+
+    const handleSilentRefresh = () => void fetchGroups(true);
+    window.addEventListener("splitmate:expenses-updated", handleSilentRefresh);
+    window.addEventListener("splitmate:notifications-refresh", handleSilentRefresh);
+    return () => {
+      window.removeEventListener("splitmate:expenses-updated", handleSilentRefresh);
+      window.removeEventListener("splitmate:notifications-refresh", handleSilentRefresh);
+    };
   }, [fetchGroups]);
 
   const activeFilterCount =
@@ -467,7 +496,7 @@ export default function GroupsPage() {
             </div>
             <button
               type="button"
-              onClick={fetchGroups}
+              onClick={() => void fetchGroups(false)}
               className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-700 cursor-pointer"
             >
               Retry
