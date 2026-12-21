@@ -18,11 +18,13 @@ import {
   Home,
   ListChecks,
   Loader2,
+  Mail,
   Plane,
   Plus,
   Receipt,
   RotateCcw,
   Scale,
+  Search,
   Shield,
   SlidersHorizontal,
   Share2,
@@ -520,6 +522,13 @@ export default function GroupDetailsPage() {
 
   const [editingExpense, setEditingExpense] = useState<GroupExpenseItem | null>(null);
   const [membersModalOpen, setMembersModalOpen] = useState(false);
+  const [newMemberEmail, setNewMemberEmail] = useState("");
+  const [addingMember, setAddingMember] = useState(false);
+  const [memberActionError, setMemberActionError] = useState<string | null>(null);
+  const [memberActionSuccess, setMemberActionSuccess] = useState<string | null>(null);
+  const [removingMemberId, setRemovingMemberId] = useState<string | null>(null);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [copiedMemberEmail, setCopiedMemberEmail] = useState<string | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [generatingToken, setGeneratingToken] = useState(false);
@@ -961,6 +970,77 @@ export default function GroupDetailsPage() {
     }
   }
 
+  async function handleInlineAddMember(e: React.FormEvent) {
+    e.preventDefault();
+    if (!group || addingMember) return;
+    const cleanEmail = newMemberEmail.trim().toLowerCase();
+    if (!cleanEmail) {
+      setMemberActionError("Enter the email address of a registered SplitMate user.");
+      return;
+    }
+
+    setAddingMember(true);
+    setMemberActionError(null);
+    setMemberActionSuccess(null);
+    try {
+      const res = await fetch(
+        `${API_BASE_URL}/api/v1/groups/${encodeURIComponent(group.id)}/members`,
+        {
+          method: "POST",
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ email: cleanEmail }),
+        },
+      );
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          payload.message || `Unable to add ${cleanEmail}. Ask them to register first.`,
+        );
+      }
+
+      setNewMemberEmail("");
+      await fetchGroupDetail(false);
+      window.dispatchEvent(new Event("splitmate:expenses-updated"));
+      setMemberActionSuccess(`${payload.data?.name || cleanEmail} added to ${group.name}.`);
+    } catch (err) {
+      setMemberActionError(
+        err instanceof Error
+          ? err.message
+          : "User must be registered on SplitMate before joining a group.",
+      );
+    } finally {
+      setAddingMember(false);
+    }
+  }
+
+  async function handleInlineRemoveMember(member: GroupMemberItem) {
+    if (!group || removingMemberId) return;
+    setRemovingMemberId(member.id);
+    setMemberActionError(null);
+    setMemberActionSuccess(null);
+    try {
+      const res = await fetch(
+        `${API_BASE_URL}/api/v1/groups/${encodeURIComponent(group.id)}/members/${encodeURIComponent(member.id)}`,
+        {
+          method: "DELETE",
+          headers: getAuthHeaders(),
+        },
+      );
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(payload.message || "Could not remove this member.");
+      }
+
+      await fetchGroupDetail(false);
+      window.dispatchEvent(new Event("splitmate:expenses-updated"));
+      setMemberActionSuccess(`${member.name} removed from the group.`);
+    } catch (err) {
+      setMemberActionError(err instanceof Error ? err.message : "Could not remove this member.");
+    } finally {
+      setRemovingMemberId(null);
+    }
+  }
+
   async function handleLeaveGroup() {
     if (!group) return;
     if (Math.abs(myNetBalance) > 0.01) {
@@ -1392,10 +1472,10 @@ export default function GroupDetailsPage() {
                   >
                     Total:{" "}
                     {myNetBalance > 0.009
-                      ? `+${formatINR(myNetBalance, currencyCode)} to receive`
+                      ? `+${formatINR(myNetBalance, currencyCode)}`
                       : myNetBalance < -0.009
-                        ? `-${formatINR(Math.abs(myNetBalance), currencyCode)} to give`
-                        : "Settled"}
+                        ? `-${formatINR(Math.abs(myNetBalance), currencyCode)}`
+                        : formatINR(0, currencyCode)}
                   </span>
                 </button>
                 {balancesExpanded && (
@@ -1551,6 +1631,16 @@ export default function GroupDetailsPage() {
                 mobileTab === "MEMBERS" &&
                 typeof document !== "undefined" &&
                 window.innerWidth < 1024;
+              const settledCount = membersList.filter((m) => Math.abs(m.netBalance) < 0.01).length;
+              const activeDuesCount = membersList.length - settledCount;
+              const qMember = memberSearch.trim().toLowerCase();
+              const visibleMembers = qMember
+                ? membersList.filter(
+                    (m) =>
+                      m.name.toLowerCase().includes(qMember) ||
+                      (m.email && m.email.toLowerCase().includes(qMember)),
+                  )
+                : membersList;
 
               const membersNode = (
                 <div
@@ -1571,25 +1661,126 @@ export default function GroupDetailsPage() {
                       >
                         <ArrowLeft className="h-4 w-4" />
                       </button>
-                      <h2 className="font-display text-lg font-extrabold text-[#0f2924] dark:text-white">
-                        Members ({membersList.length})
-                      </h2>
+                      <div>
+                        <h2 className="font-display text-lg font-extrabold text-[#0f2924] dark:text-white">
+                          Members ({membersList.length})
+                        </h2>
+                        <p className="text-[11px] font-medium text-slate-600 dark:text-zinc-400">
+                          {group.name}
+                        </p>
+                      </div>
                     </div>
-                    {isGroupCreator && (
-                      <button
-                        type="button"
-                        onClick={() => setMembersModalOpen(true)}
-                        className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-full bg-[#0f2924] px-3.5 text-xs font-bold text-white shadow-2xs transition hover:brightness-110 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
-                      >
-                        <UserPlus className="h-3.5 w-3.5" />
-                        <span>Manage</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={handleGenerateShareToken}
+                      disabled={generatingToken}
+                      className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 text-xs font-bold text-[#0f2924] shadow-2xs transition hover:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                      <span>Invite</span>
+                    </button>
                   </div>
 
                   <div className="flex-1 space-y-3 overflow-y-auto pb-4 lg:overflow-visible lg:pb-0">
+                    {/* 3-TILE MEMBER OVERVIEW STRIP */}
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="rounded-2xl bg-white p-3 shadow-2xs dark:bg-zinc-900">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                          Total
+                        </p>
+                        <p className="mt-0.5 font-display text-lg font-extrabold text-[#0f2924] tabular-nums dark:text-white">
+                          {membersList.length}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-white p-3 shadow-2xs dark:bg-zinc-900">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700/80 dark:text-emerald-400/80">
+                          Settled
+                        </p>
+                        <p className="mt-0.5 font-display text-lg font-extrabold text-emerald-600 tabular-nums dark:text-emerald-400">
+                          {settledCount}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-white p-3 shadow-2xs dark:bg-zinc-900">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-orange-700/80 dark:text-orange-400/80">
+                          Unsettled
+                        </p>
+                        <p className="mt-0.5 font-display text-lg font-extrabold text-orange-600 tabular-nums dark:text-orange-400">
+                          {activeDuesCount}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* ADD REGISTERED MEMBER CARD */}
+                    {isGroupCreator && (
+                      <div className="rounded-3xl border border-emerald-200/70 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+                        <div className="flex items-center gap-2">
+                          <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300">
+                            <UserPlus className="h-3.5 w-3.5" />
+                          </span>
+                          <div>
+                            <h3 className="font-display text-sm font-bold text-[#0f2924] dark:text-white">
+                              Add Group Member
+                            </h3>
+                            <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                              Person must already have a SplitMate account
+                            </p>
+                          </div>
+                        </div>
+
+                        <form onSubmit={handleInlineAddMember} className="mt-3 flex items-center gap-2">
+                          <div className="relative flex-1">
+                            <Mail className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                            <input
+                              type="email"
+                              required
+                              placeholder="friend@example.com"
+                              value={newMemberEmail}
+                              onChange={(e) => {
+                                setNewMemberEmail(e.target.value);
+                                if (memberActionError) setMemberActionError(null);
+                              }}
+                              className="h-10 w-full rounded-2xl border border-slate-200 bg-[#f8f7f4] pr-3 pl-8.5 text-xs font-medium text-[#0f2924] placeholder:text-slate-400 outline-none focus:border-[#0f2924] focus:bg-white dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            disabled={addingMember || !newMemberEmail.trim()}
+                            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-2xl bg-[#0f2924] px-4 text-xs font-bold text-white shadow-2xs transition hover:brightness-110 disabled:opacity-50 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
+                          >
+                            {addingMember ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Plus className="h-3.5 w-3.5" />
+                            )}
+                            <span>{addingMember ? "Adding" : "Add"}</span>
+                          </button>
+                        </form>
+
+                        {memberActionError && (
+                          <div
+                            role="alert"
+                            className="mt-2.5 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300"
+                          >
+                            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                            <span>{memberActionError}</span>
+                          </div>
+                        )}
+
+                        {memberActionSuccess && (
+                          <div
+                            role="status"
+                            className="mt-2.5 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-[#e6f7f1] px-3 py-2 text-xs font-semibold text-[#0f2924] dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                            <span>{memberActionSuccess}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* MEMBERS LIST CARD */}
                     <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-5 dark:border-zinc-800 dark:bg-zinc-900">
-                      <div className="hidden items-center justify-between gap-3 lg:flex">
+                      <div className="hidden items-center justify-between gap-3 pb-3 lg:flex">
                         <div className="flex min-w-0 items-center gap-2.5">
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300">
                             <Users className="h-4 w-4" />
@@ -1610,13 +1801,31 @@ export default function GroupDetailsPage() {
                         )}
                       </div>
 
-                      <div className="divide-y divide-slate-100 lg:mt-3 dark:divide-zinc-800">
-                        {membersList.map((m) => {
+                      {membersList.length > 3 && (
+                        <div className="relative mb-3">
+                          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                          <input
+                            type="text"
+                            placeholder="Search members..."
+                            value={memberSearch}
+                            onChange={(e) => setMemberSearch(e.target.value)}
+                            className="h-9 w-full rounded-xl border border-slate-200 bg-[#f8f7f4] pr-3 pl-8.5 text-xs font-medium text-[#0f2924] placeholder:text-slate-400 outline-none focus:border-[#0f2924] dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
+                          />
+                        </div>
+                      )}
+
+                      <div className="divide-y divide-slate-100 dark:divide-zinc-800">
+                        {visibleMembers.map((m) => {
                           const stats = memberSettlementStats[m.id] ?? { paidOut: 0, received: 0 };
+                          const canRemove =
+                            isGroupCreator &&
+                            m.role !== "ADMIN" &&
+                            !m.isCurrentUser &&
+                            Math.abs(m.netBalance) < 0.01;
                           return (
-                            <div key={m.id} className="flex items-center justify-between gap-2.5 py-2.5">
+                            <div key={m.id} className="flex items-center justify-between gap-2.5 py-3 first:pt-1 last:pb-1">
                               <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e6f7f1] font-display text-xs font-extrabold text-[#0f2924] dark:bg-emerald-950/70 dark:text-emerald-300">
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e6f7f1] font-display text-sm font-extrabold text-[#0f2924] dark:bg-emerald-950/70 dark:text-emerald-300">
                                   {m.name.charAt(0).toUpperCase()}
                                 </span>
                                 <div className="min-w-0 flex-1">
@@ -1624,12 +1833,39 @@ export default function GroupDetailsPage() {
                                     <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
                                       {m.isCurrentUser ? `${m.name} (You)` : m.name}
                                     </span>
-                                    {m.role === "ADMIN" && <Shield className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
+                                    {m.role === "ADMIN" && (
+                                      <span className="inline-flex items-center gap-0.5 rounded-full bg-[#e6f7f1] px-2 py-0.5 text-[10px] font-bold text-[#0f2924] dark:bg-emerald-950 dark:text-emerald-300">
+                                        <Shield className="h-2.5 w-2.5" />
+                                        Admin
+                                      </span>
+                                    )}
                                   </div>
-                                  <p className="truncate text-xs text-slate-500 dark:text-zinc-400">{m.email}</p>
+                                  <div className="mt-0.5 flex items-center gap-1.5">
+                                    <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
+                                      {m.email || "No email"}
+                                    </p>
+                                    {m.email && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          navigator.clipboard?.writeText(m.email);
+                                          setCopiedMemberEmail(m.email);
+                                          setTimeout(() => setCopiedMemberEmail(null), 1500);
+                                        }}
+                                        aria-label={`Copy ${m.name} email`}
+                                        className="shrink-0 text-slate-400 hover:text-[#0f2924] dark:hover:text-emerald-300 cursor-pointer"
+                                      >
+                                        {copiedMemberEmail === m.email ? (
+                                          <Check className="h-3 w-3 text-emerald-600" />
+                                        ) : (
+                                          <Copy className="h-3 w-3" />
+                                        )}
+                                      </button>
+                                    )}
+                                  </div>
 
                                   {(stats.paidOut > 0 || stats.received > 0) && (
-                                    <div className="mt-1 flex flex-wrap gap-1.5">
+                                    <div className="mt-1.5 flex flex-wrap gap-1.5">
                                       {stats.paidOut > 0 && (
                                         <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f7f1] px-2 py-0.5 text-[11px] font-bold text-[#0f2924] tabular-nums dark:bg-emerald-950/60 dark:text-emerald-300">
                                           Paid {formatINR(stats.paidOut, currencyCode)}
@@ -1645,7 +1881,7 @@ export default function GroupDetailsPage() {
                                 </div>
                               </div>
 
-                              <div className="shrink-0 text-right">
+                              <div className="flex shrink-0 items-center gap-2 text-right">
                                 <span
                                   className={`whitespace-nowrap text-xs font-extrabold tabular-nums sm:text-sm ${
                                     m.netBalance > 0.009
@@ -1661,6 +1897,22 @@ export default function GroupDetailsPage() {
                                       ? `Needs to give ${formatINR(Math.abs(m.netBalance), currencyCode)}`
                                       : "Settled up"}
                                 </span>
+                                {canRemove && (
+                                  <button
+                                    type="button"
+                                    disabled={removingMemberId === m.id}
+                                    onClick={() => void handleInlineRemoveMember(m)}
+                                    aria-label={`Remove ${m.name}`}
+                                    title="Remove settled member"
+                                    className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 cursor-pointer"
+                                  >
+                                    {removingMemberId === m.id ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : (
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    )}
+                                  </button>
+                                )}
                               </div>
                             </div>
                           );
@@ -1668,7 +1920,16 @@ export default function GroupDetailsPage() {
                       </div>
                     </div>
 
-                    <div className="flex justify-end">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={handleGenerateShareToken}
+                        disabled={generatingToken}
+                        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-4 text-xs font-bold text-[#0f2924] shadow-2xs hover:bg-[#e6f7f1] dark:border-zinc-700 dark:bg-zinc-900 dark:text-emerald-300 cursor-pointer"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                        Share Group Link
+                      </button>
                       <button
                         type="button"
                         onClick={handleLeaveGroup}
