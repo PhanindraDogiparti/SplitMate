@@ -363,7 +363,7 @@ export default function GroupDetailsPage() {
   const [group, setGroup] = useState<GroupDetailData | null>(() => {
     if (!groupCacheKey) return null;
     try {
-      const cached = sessionStorage.getItem(groupCacheKey);
+      const cached = localStorage.getItem(groupCacheKey);
       return cached ? (JSON.parse(cached) as GroupDetailData) : null;
     } catch {
       return null;
@@ -398,7 +398,7 @@ export default function GroupDetailsPage() {
       groupExpenseVersionRef.current = getExpenseVersionToken(nextGroup.expenses);
       setGroup(nextGroup);
       try {
-        sessionStorage.setItem(groupCacheKey, JSON.stringify(nextGroup));
+        localStorage.setItem(groupCacheKey, JSON.stringify(nextGroup));
       } catch {
         // ignore storage quota errors
       }
@@ -463,19 +463,21 @@ export default function GroupDetailsPage() {
       }
     };
 
-    const timer = window.setInterval(() => void checkForExpenseUpdates(), 5_000);
+    const timer = window.setInterval(() => void checkForExpenseUpdates(), 20_000);
     const onVisible = () => {
       if (document.visibilityState === "visible") void checkForExpenseUpdates();
     };
+    const onManualRefresh = () => void fetchGroupDetail(false);
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
-    void checkForExpenseUpdates();
+    window.addEventListener("splitmate:expenses-updated", onManualRefresh);
 
     return () => {
       active = false;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
+      window.removeEventListener("splitmate:expenses-updated", onManualRefresh);
     };
   }, [fetchGroupDetail, group?.id, resolvedGroupId]);
 
@@ -1257,14 +1259,14 @@ export default function GroupDetailsPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  {pendingTransfers.filter((t) => t.fromId === currentUserMemberId).length > 0 && (
+                  {pendingTransfers.filter((t) => !currentUserMemberId || t.fromId === currentUserMemberId || t.toId === currentUserMemberId).length > 0 && (
                     <button
                       type="button"
                       onClick={() => setMobileTab("SETTLE")}
                       className="inline-flex h-8 items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-400/30 lg:hidden cursor-pointer"
                     >
                       <Scale className="h-3 w-3" />
-                      <span>{pendingTransfers.filter((t) => t.fromId === currentUserMemberId).length} to pay</span>
+                      <span>{pendingTransfers.filter((t) => !currentUserMemberId || t.fromId === currentUserMemberId || t.toId === currentUserMemberId).length} to settle</span>
                     </button>
                   )}
                   <button
@@ -1390,10 +1392,10 @@ export default function GroupDetailsPage() {
                   >
                     Total:{" "}
                     {myNetBalance > 0.009
-                      ? `+${formatINR(myNetBalance, currencyCode)}`
+                      ? `+${formatINR(myNetBalance, currencyCode)} to receive`
                       : myNetBalance < -0.009
-                        ? `-${formatINR(Math.abs(myNetBalance), currencyCode)}`
-                        : formatINR(0, currencyCode)}
+                        ? `-${formatINR(Math.abs(myNetBalance), currencyCode)} to give`
+                        : "Settled"}
                   </span>
                 </button>
                 {balancesExpanded && (
@@ -1462,7 +1464,7 @@ export default function GroupDetailsPage() {
             }`}
           >
             <Scale className="h-3.5 w-3.5" />
-            <span>Settle up ({pendingTransfers.filter((t) => t.fromId === currentUserMemberId).length})</span>
+            <span>Settle up ({pendingTransfers.filter((t) => !currentUserMemberId || t.fromId === currentUserMemberId || t.toId === currentUserMemberId).length})</span>
           </button>
           <button
             type="button"
@@ -1543,99 +1545,145 @@ export default function GroupDetailsPage() {
               onApplySettlement={applySettlement}
             />
 
-            {/* MEMBERS */}
-            <div className={`${mobileTab === "MEMBERS" ? "block" : "hidden"} space-y-3 lg:block`}>
-              <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-5 dark:border-zinc-800 dark:bg-zinc-900">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300">
-                      <Users className="h-4 w-4" />
-                    </span>
-                    <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                      Members ({membersList.length})
-                    </h2>
-                  </div>
-                  {isGroupCreator && (
-                    <button
-                      type="button"
-                      onClick={() => setMembersModalOpen(true)}
-                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#0f2924] px-3.5 text-xs font-bold text-white shadow-2xs transition hover:brightness-110 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
-                    >
-                      <UserPlus className="h-3.5 w-3.5" />
-                      <span>Manage</span>
-                    </button>
-                  )}
-                </div>
+            {/* MEMBERS (FULL-SCREEN MOBILE PORTAL LIKE SETTLE UP, INLINE ON DESKTOP) */}
+            {(() => {
+              const isMobileMembersOpen =
+                mobileTab === "MEMBERS" &&
+                typeof document !== "undefined" &&
+                window.innerWidth < 1024;
 
-                <div className="mt-3 divide-y divide-slate-100 dark:divide-zinc-800">
-                  {membersList.map((m) => {
-                    const stats = memberSettlementStats[m.id] ?? { paidOut: 0, received: 0 };
-                    return (
-                      <div key={m.id} className="flex items-center justify-between gap-2.5 py-2.5">
-                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e6f7f1] font-display text-xs font-extrabold text-[#0f2924] dark:bg-emerald-950/70 dark:text-emerald-300">
-                            {m.name.charAt(0).toUpperCase()}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                                {m.isCurrentUser ? `${m.name} (You)` : m.name}
-                              </span>
-                              {m.role === "ADMIN" && <Shield className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
-                            </div>
-                            <p className="truncate text-xs text-slate-500 dark:text-zinc-400">{m.email}</p>
-
-                            {(stats.paidOut > 0 || stats.received > 0) && (
-                              <div className="mt-1 flex flex-wrap gap-1.5">
-                                {stats.paidOut > 0 && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f7f1] px-2 py-0.5 text-[11px] font-bold text-[#0f2924] tabular-nums dark:bg-emerald-950/60 dark:text-emerald-300">
-                                    Paid {formatINR(stats.paidOut, currencyCode)}
-                                  </span>
-                                )}
-                                {stats.received > 0 && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 tabular-nums dark:bg-emerald-950/60 dark:text-emerald-300">
-                                    Got {formatINR(stats.received, currencyCode)}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="shrink-0 text-right">
-                          <span
-                            className={`whitespace-nowrap text-xs font-extrabold tabular-nums sm:text-sm ${
-                              m.netBalance > 0.009
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : m.netBalance < -0.009
-                                  ? "text-orange-600 dark:text-orange-400"
-                                  : "text-slate-500 dark:text-zinc-400"
-                            }`}
-                          >
-                            {m.netBalance > 0.009
-                              ? `Will receive ${formatINR(m.netBalance, currencyCode)}`
-                              : m.netBalance < -0.009
-                                ? `Needs to give ${formatINR(Math.abs(m.netBalance), currencyCode)}`
-                                : "Settled up"}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={handleLeaveGroup}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-950 cursor-pointer"
+              const membersNode = (
+                <div
+                  className={`${
+                    mobileTab === "MEMBERS"
+                      ? "fixed inset-0 z-[90] flex h-dvh w-full flex-col overflow-hidden bg-[#e6f7f1] p-4 dark:bg-zinc-950 lg:static lg:z-auto lg:block lg:h-auto lg:bg-transparent lg:p-0 lg:dark:bg-transparent"
+                      : "hidden lg:block"
+                  } space-y-3`}
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Leave Group
-                </button>
-              </div>
-            </div>
+                  {/* MOBILE FULL-SCREEN HEADER */}
+                  <div className="flex shrink-0 items-center justify-between gap-2 pb-1 lg:hidden">
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setMobileTab("EXPENSES")}
+                        aria-label="Back to group"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
+                      >
+                        <ArrowLeft className="h-4 w-4" />
+                      </button>
+                      <h2 className="font-display text-lg font-extrabold text-[#0f2924] dark:text-white">
+                        Members ({membersList.length})
+                      </h2>
+                    </div>
+                    {isGroupCreator && (
+                      <button
+                        type="button"
+                        onClick={() => setMembersModalOpen(true)}
+                        className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-full bg-[#0f2924] px-3.5 text-xs font-bold text-white shadow-2xs transition hover:brightness-110 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
+                      >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        <span>Manage</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex-1 space-y-3 overflow-y-auto pb-4 lg:overflow-visible lg:pb-0">
+                    <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-5 dark:border-zinc-800 dark:bg-zinc-900">
+                      <div className="hidden items-center justify-between gap-3 lg:flex">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e6f7f1] text-[#0f2924] dark:bg-emerald-950/60 dark:text-emerald-300">
+                            <Users className="h-4 w-4" />
+                          </span>
+                          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                            Members ({membersList.length})
+                          </h2>
+                        </div>
+                        {isGroupCreator && (
+                          <button
+                            type="button"
+                            onClick={() => setMembersModalOpen(true)}
+                            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#0f2924] px-3.5 text-xs font-bold text-white shadow-2xs transition hover:brightness-110 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
+                          >
+                            <UserPlus className="h-3.5 w-3.5" />
+                            <span>Manage</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="divide-y divide-slate-100 lg:mt-3 dark:divide-zinc-800">
+                        {membersList.map((m) => {
+                          const stats = memberSettlementStats[m.id] ?? { paidOut: 0, received: 0 };
+                          return (
+                            <div key={m.id} className="flex items-center justify-between gap-2.5 py-2.5">
+                              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e6f7f1] font-display text-xs font-extrabold text-[#0f2924] dark:bg-emerald-950/70 dark:text-emerald-300">
+                                  {m.name.charAt(0).toUpperCase()}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                                      {m.isCurrentUser ? `${m.name} (You)` : m.name}
+                                    </span>
+                                    {m.role === "ADMIN" && <Shield className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
+                                  </div>
+                                  <p className="truncate text-xs text-slate-500 dark:text-zinc-400">{m.email}</p>
+
+                                  {(stats.paidOut > 0 || stats.received > 0) && (
+                                    <div className="mt-1 flex flex-wrap gap-1.5">
+                                      {stats.paidOut > 0 && (
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f7f1] px-2 py-0.5 text-[11px] font-bold text-[#0f2924] tabular-nums dark:bg-emerald-950/60 dark:text-emerald-300">
+                                          Paid {formatINR(stats.paidOut, currencyCode)}
+                                        </span>
+                                      )}
+                                      {stats.received > 0 && (
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 tabular-nums dark:bg-emerald-950/60 dark:text-emerald-300">
+                                          Got {formatINR(stats.received, currencyCode)}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="shrink-0 text-right">
+                                <span
+                                  className={`whitespace-nowrap text-xs font-extrabold tabular-nums sm:text-sm ${
+                                    m.netBalance > 0.009
+                                      ? "text-emerald-600 dark:text-emerald-400"
+                                      : m.netBalance < -0.009
+                                        ? "text-orange-600 dark:text-orange-400"
+                                        : "text-slate-500 dark:text-zinc-400"
+                                  }`}
+                                >
+                                  {m.netBalance > 0.009
+                                    ? `Will receive ${formatINR(m.netBalance, currencyCode)}`
+                                    : m.netBalance < -0.009
+                                      ? `Needs to give ${formatINR(Math.abs(m.netBalance), currencyCode)}`
+                                      : "Settled up"}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={handleLeaveGroup}
+                        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-4 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-950 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Leave Group
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+
+              return isMobileMembersOpen ? createPortal(membersNode, document.body) : membersNode;
+            })()}
           </div>
         </div>
       </div>

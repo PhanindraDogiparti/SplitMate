@@ -804,8 +804,8 @@ export default function TransactionPage() {
                                   ? `Received ${formatINR(tx.netImpact)}`
                                   : `Paid ${formatINR(Math.abs(tx.netImpact))}`
                                 : tx.netImpact >= 0
-                                  ? `You lent ${formatINR(tx.netImpact)}`
-                                  : `You owe ${formatINR(Math.abs(tx.netImpact))}`}
+                                  ? `You will receive ${formatINR(tx.netImpact)}`
+                                  : `You need to give ${formatINR(Math.abs(tx.netImpact))}`}
                             </p>
                           </div>
                         </div>

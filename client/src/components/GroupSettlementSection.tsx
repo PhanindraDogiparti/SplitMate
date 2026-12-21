@@ -94,6 +94,8 @@ export default function GroupSettlementSection({
   useEffect(() => {
     if (mobileTab === "SETTLE") {
       window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      setSelectedTransferId("");
+      setCustomPayTransferId(null);
     }
   }, [mobileTab]);
 
@@ -106,17 +108,24 @@ export default function GroupSettlementSection({
 
   const currentMember = membersList.find((m) => m.id === currentUserMemberId);
   const payableTransfers = currentUserMemberId
-    ? pendingTransfers.filter((tr) => tr.fromId === currentUserMemberId)
+    ? pendingTransfers.filter(
+        (tr) => tr.fromId === currentUserMemberId || tr.toId === currentUserMemberId,
+      )
     : pendingTransfers;
+  const selectedTransfer =
+    payableTransfers.length === 1
+      ? payableTransfers[0]
+      : payableTransfers.find((item) => item.id === selectedTransferId) || null;
   const canUseCustomSettle =
-    !currentUserMemberId || (currentMember?.netBalance ?? 0) < -0.009;
+    !currentUserMemberId || Math.abs(currentMember?.netBalance ?? 0) > 0.009;
   const customFromOptions =
     currentMember && currentMember.netBalance < -0.009
       ? [currentMember]
       : membersList.filter((m) => m.netBalance < -0.009);
-  const customToOptions = membersList.filter(
-    (m) => m.netBalance > 0.009 && m.id !== currentUserMemberId,
-  );
+  const customToOptions =
+    currentMember && currentMember.netBalance > 0.009
+      ? [currentMember]
+      : membersList.filter((m) => m.netBalance > 0.009);
 
   function triggerPaymentAchievement(fromName: string, toName: string, amount: number) {
     setPaymentSuccess({ fromName, toName, amount });
@@ -254,8 +263,15 @@ export default function GroupSettlementSection({
           {onCloseMobile && (
             <button
               type="button"
-              onClick={onCloseMobile}
-              aria-label="Back to group"
+              onClick={() => {
+                if (payableTransfers.length > 1 && selectedTransfer) {
+                  setSelectedTransferId("");
+                  setCustomPayTransferId(null);
+                } else {
+                  onCloseMobile();
+                }
+              }}
+              aria-label={payableTransfers.length > 1 && selectedTransfer ? "Back to settle list" : "Back to group"}
               className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 lg:hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -265,7 +281,7 @@ export default function GroupSettlementSection({
             <Handshake className="h-4 w-4" />
           </span>
           <h2 className="font-display text-lg font-extrabold text-[#0f2924] lg:text-base lg:font-bold dark:text-white">
-            Record a payment
+            {payableTransfers.length > 1 && !selectedTransfer ? "Settle up" : "Record a payment"}
           </h2>
         </div>
 
@@ -460,51 +476,93 @@ export default function GroupSettlementSection({
         <div className="mt-3 rounded-2xl border border-emerald-200/80 bg-[#e6f7f1] p-5 text-center dark:border-emerald-800/60 dark:bg-emerald-950/35">
           <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-600 dark:text-emerald-400" />
           <p className="mt-2 text-sm font-bold text-[#0f2924] dark:text-emerald-200">
-            Nothing to pay!
+            All settled up!
           </p>
           <p className="mt-0.5 text-xs text-emerald-800 dark:text-emerald-300">
-            You don&apos;t owe anyone in this group.
+            No pending payments to pay or receive.
           </p>
         </div>
+      ) : !selectedTransfer ? (
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-start space-y-2.5 overflow-y-auto py-2 lg:mt-3 lg:py-0">
+          <p className="px-1 text-xs font-bold uppercase tracking-wider text-[#0f2924]/70 dark:text-emerald-300/80">
+            Choose a balance to settle ({payableTransfers.length})
+          </p>
+          <div className="divide-y divide-slate-100 rounded-3xl border border-slate-200/80 bg-white shadow-2xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+            {payableTransfers.map((item) => {
+              const isReceivingItem = item.toId === currentUserMemberId;
+              const otherName = isReceivingItem ? item.fromName : item.toName;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedTransferId(item.id);
+                    setCustomPayTransferId(null);
+                  }}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-[#e6f7f1]/50 dark:hover:bg-zinc-800/60 cursor-pointer"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-display text-sm font-extrabold text-white ${
+                        isReceivingItem
+                          ? "bg-gradient-to-br from-emerald-600 to-teal-700"
+                          : "bg-gradient-to-br from-orange-500 to-rose-600"
+                      }`}
+                    >
+                      {otherName.charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-[#0f2924] dark:text-white">
+                        {otherName}
+                      </p>
+                      <p
+                        className={`text-xs font-semibold ${
+                          isReceivingItem
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-orange-600 dark:text-orange-400"
+                        }`}
+                      >
+                        {isReceivingItem ? "You will receive" : "You need to give"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span
+                      className={`font-display text-sm font-extrabold tabular-nums ${
+                        isReceivingItem
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-orange-600 dark:text-orange-400"
+                      }`}
+                    >
+                      {formatINR(item.amount, currencyCode)}
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-slate-400" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       ) : (() => {
-        const tr =
-          payableTransfers.find((item) => item.id === selectedTransferId) || payableTransfers[0];
+        const tr = selectedTransfer;
         const isCustomOpen = customPayTransferId === tr.id;
+        const isReceiving = tr.toId === currentUserMemberId;
         return (
           <div className="flex flex-1 flex-col justify-between py-2 lg:mt-3 lg:block lg:space-y-3 lg:py-0">
-            {payableTransfers.length > 1 && (
-              <div className="mx-auto w-full max-w-sm">
-                <label className="mb-1 block text-left text-[11px] font-bold uppercase tracking-wider text-[#0f2924]/70 dark:text-emerald-300/80">
-                  Select who to pay ({payableTransfers.length} pending)
-                </label>
-                <div className="relative">
-                  <select
-                    value={tr.id}
-                    onChange={(e) => {
-                      setSelectedTransferId(e.target.value);
-                      setCustomPayTransferId(null);
-                    }}
-                    className="h-10 w-full appearance-none rounded-2xl border border-emerald-200/80 bg-white pr-9 pl-3.5 text-xs font-bold text-[#0f2924] shadow-2xs outline-none focus:border-[#0f2924] dark:border-zinc-700 dark:bg-zinc-900 dark:text-white cursor-pointer"
-                  >
-                    {payableTransfers.map((item) => {
-                      const toLabel = item.toId === currentUserMemberId ? "You" : item.toName;
-                      return (
-                        <option key={item.id} value={item.id}>
-                          Pay {toLabel} ({formatINR(item.amount, currencyCode)})
-                        </option>
-                      );
-                    })}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400" />
-                </div>
-              </div>
-            )}
-
             <div
               key={tr.id}
               className="animate-receipt-drop relative flex flex-1 flex-col items-center justify-between py-2 text-center lg:block lg:rounded-3xl lg:border lg:border-slate-200/80 lg:bg-white lg:px-5 lg:py-6 dark:lg:border-zinc-800 dark:lg:bg-zinc-900"
             >
                 <div className="flex w-full flex-1 flex-col items-center justify-center space-y-5">
+                <span
+                  className={`inline-flex items-center rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider ${
+                    isReceiving
+                      ? "bg-[#e6f7f1] text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                      : "bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300"
+                  }`}
+                >
+                  {isReceiving ? "You will receive" : "You need to pay"}
+                </span>
                 {/* WHOM TO WHOM TWO-ICON ROW WITH NAMES BELOW */}
                 <div className="flex items-start justify-center gap-6">
                   <div className="flex flex-col items-center gap-1.5">
