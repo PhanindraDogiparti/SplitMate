@@ -62,27 +62,36 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   if (url.protocol !== "http:" && url.protocol !== "https:") return;
 
-  // 1. Navigation requests -> Network-first with offline index.html fallback
+  // 1. Navigation requests -> Network-first with 2s timeout + offline index.html fallback
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
+      (async () => {
+        const networkFetch = fetch(request).then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
             caches.open(STATIC_CACHE).then((cache) => cache.put("/index.html", copy));
           }
           return response;
-        })
-        .catch(async () => {
+        });
+
+        try {
+          const timeoutPromise = new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("nav-timeout")), 2000),
+          );
+          return await Promise.race([networkFetch, timeoutPromise]);
+        } catch {
           const cached = await caches.match("/index.html");
-          return (
-            cached ||
-            new Response("Offline — SplitMate could not load.", {
+          if (cached) return cached;
+          try {
+            return await networkFetch;
+          } catch {
+            return new Response("Offline — SplitMate could not load.", {
               status: 503,
               headers: { "Content-Type": "text/plain" },
-            })
-          );
-        }),
+            });
+          }
+        }
+      })(),
     );
     return;
   }

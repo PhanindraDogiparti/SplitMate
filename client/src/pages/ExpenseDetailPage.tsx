@@ -107,30 +107,44 @@ export default function ExpenseDetailPage() {
     } catch {
       // ignore
     }
+    setError(null);
     try {
       const res = await fetch(
         `${API_BASE_URL}/api/v1/groups/${encodeURIComponent(groupId)}/expenses/${encodeURIComponent(expense.id)}/comments`,
         {
           method: "POST",
           headers: getAuthHeaders(),
-          body: JSON.stringify({ author, text: clean }),
+          body: JSON.stringify({ expenseId: expense.id, author, text: clean }),
         },
       );
-      if (res.ok) {
-        setComments((prev) => [...prev, { id: `c_${Date.now()}`, author, text: clean }]);
-        setCommentText("");
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(payload.message || "Failed to post comment.");
       }
+      const created = payload.data as { id?: string; author?: string; text?: string } | undefined;
+      setComments((prev) => [
+        ...prev,
+        {
+          id: String(created?.id ?? `c_${Date.now()}`),
+          author: String(created?.author ?? author),
+          text: String(created?.text ?? clean),
+        },
+      ]);
+      setCommentText("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to post comment.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setSendingComment(false);
     }
   }
 
   useEffect(() => {
-    if (expense || !groupId || !expenseId) return;
+    if (!groupId || !expenseId) return;
 
     let cancelled = false;
     async function loadFromGroup() {
-      setLoading(true);
+      if (!expense) setLoading(true);
       setError(null);
       try {
         const res = await fetch(`${API_BASE_URL}/api/v1/groups/${encodeURIComponent(groupId)}`, {
@@ -156,6 +170,15 @@ export default function ExpenseDetailPage() {
 
         const payersRaw = Array.isArray(match.payers) ? match.payers : [];
         const splitsRaw = Array.isArray(match.splits) ? match.splits : [];
+        const commentsRaw = Array.isArray(match.comments) ? match.comments : [];
+
+        setComments(
+          commentsRaw.map((c: Record<string, unknown>, idx: number) => ({
+            id: String(c.id ?? `c_${idx}`),
+            author: String(c.author ?? "Member"),
+            text: String(c.text ?? ""),
+          })),
+        );
 
         setExpense({
           id: String(match.id ?? match._id),
@@ -260,6 +283,7 @@ export default function ExpenseDetailPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete expense.");
       setActionBusy(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
 

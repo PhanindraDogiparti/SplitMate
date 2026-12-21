@@ -126,7 +126,7 @@ const shareTokenSchema = z.object({
 });
 
 const commentSchema = z.object({
-  expenseId: z.string().min(1),
+  expenseId: z.string().min(1).optional(),
   author: z.string().trim().min(1).max(120),
   text: z.string().trim().min(1).max(2000),
 });

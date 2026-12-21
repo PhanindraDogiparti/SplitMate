@@ -519,7 +519,7 @@ export default function GroupBillsSection({
                                 : "text-orange-600 dark:text-orange-400"
                             }`}
                           >
-                            {hasLent ? "you lent" : "you owe"}
+                            {hasLent ? "you will receive" : "you need to give"}
                           </p>
                           <p
                             className={`text-sm font-bold tabular-nums ${

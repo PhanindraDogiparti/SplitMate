@@ -958,25 +958,34 @@ async function deleteExpense(groupId, expenseId) {
 
   await withWriteTransaction(db, async (transaction) => {
     const oldExpense = existing.rows[0];
-    const oldPayers = await transaction.execute({
-      sql: 'SELECT member_id, amount_minor FROM expense_payers WHERE expense_id = ?',
-      args: [expenseId],
-    });
-    if (oldPayers.rows.length > 0) {
-      for (const payer of oldPayers.rows) {
-        await transaction.execute({
-          sql: `UPDATE group_members
-            SET net_balance_minor = net_balance_minor - ?
-            WHERE id = ? AND group_id = ?`,
-          args: [payer.amount_minor, payer.member_id, groupId],
-        });
+    let oldPayersRows = [];
+    try {
+      const oldPayers = await transaction.execute({
+        sql: 'SELECT member_id, amount_minor FROM expense_payers WHERE expense_id = ?',
+        args: [expenseId],
+      });
+      oldPayersRows = oldPayers.rows || [];
+    } catch {
+      oldPayersRows = [];
+    }
+
+    if (oldPayersRows.length > 0) {
+      for (const payer of oldPayersRows) {
+        if (payer.member_id) {
+          await transaction.execute({
+            sql: `UPDATE group_members
+              SET net_balance_minor = net_balance_minor - ?
+              WHERE id = ? AND group_id = ?`,
+            args: [Number(payer.amount_minor) || 0, payer.member_id, groupId],
+          });
+        }
       }
-    } else {
+    } else if (oldExpense.paid_by_member_id) {
       await transaction.execute({
         sql: `UPDATE group_members
           SET net_balance_minor = net_balance_minor - ?
           WHERE id = ? AND group_id = ?`,
-        args: [oldExpense.amount_minor, oldExpense.paid_by_member_id, groupId],
+        args: [Number(oldExpense.amount_minor) || 0, oldExpense.paid_by_member_id, groupId],
       });
     }
 
@@ -986,24 +995,32 @@ async function deleteExpense(groupId, expenseId) {
     });
 
     for (const split of oldSplits.rows) {
-      if (split.amount_minor !== 0) {
+      if (split.amount_minor !== 0 && split.member_id) {
         await transaction.execute({
           sql: `UPDATE group_members
             SET net_balance_minor = net_balance_minor + ?
             WHERE id = ? AND group_id = ?`,
-          args: [split.amount_minor, split.member_id, groupId],
+          args: [Number(split.amount_minor) || 0, split.member_id, groupId],
         });
       }
     }
 
-    await transaction.execute({
-      sql: 'DELETE FROM expense_comments WHERE expense_id = ?',
-      args: [expenseId],
-    });
-    await transaction.execute({
-      sql: 'DELETE FROM expense_payers WHERE expense_id = ?',
-      args: [expenseId],
-    });
+    try {
+      await transaction.execute({
+        sql: 'DELETE FROM expense_comments WHERE expense_id = ?',
+        args: [expenseId],
+      });
+    } catch {
+      // ignore if expense_comments table does not exist
+    }
+    try {
+      await transaction.execute({
+        sql: 'DELETE FROM expense_payers WHERE expense_id = ?',
+        args: [expenseId],
+      });
+    } catch {
+      // ignore if expense_payers table does not exist
+    }
     await transaction.execute({
       sql: 'DELETE FROM expense_splits WHERE expense_id = ?',
       args: [expenseId],
@@ -1012,8 +1029,11 @@ async function deleteExpense(groupId, expenseId) {
       sql: 'DELETE FROM expenses WHERE id = ?',
       args: [expenseId],
     });
+  });
 
-    await transaction.execute({
+  // Best-effort notification log outside transaction so missing table never blocks deletion
+  try {
+    await db.execute({
       sql: `INSERT INTO activity_notifications
         (id, type, title, message, group_id, group_name, currency, amount_minor, target_emails, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -1021,16 +1041,18 @@ async function deleteExpense(groupId, expenseId) {
         generateId('notif'),
         'EXPENSE_DELETED',
         'Expense deleted',
-        deletedExpense.title,
+        String(deletedExpense.title || 'Expense'),
         groupId,
-        group.name || 'Group',
-        group.currency || 'INR',
+        String(group.name || 'Group'),
+        String(group.currency || 'INR'),
         Number(deletedExpense.amount_minor) || 0,
         JSON.stringify(targetEmails),
         timestamp(),
       ],
     });
-  });
+  } catch {
+    // ignore if activity_notifications table does not exist in production yet
+  }
 
   return { success: true, message: 'Expense deleted successfully' };
 }

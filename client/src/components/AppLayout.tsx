@@ -148,6 +148,7 @@ export default function AppLayout({
   const [notifications, setNotifications] = useState<NotificationItem[]>(cachedNotifications);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [refreshingApp, setRefreshingApp] = useState(false);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
   const [pushPermission, setPushPermission] = useState(() => getNotificationPermission());
   const [lastReadAt, setLastReadAt] = useState(
@@ -240,12 +241,19 @@ export default function AppLayout({
     }, 20_000);
 
     const handleRefresh = () => void fetchNotifications(true);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void fetchNotifications(true);
+      }
+    };
     window.addEventListener("focus", handleRefresh);
+    document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("splitmate:notifications-refresh", handleRefresh);
 
     return () => {
       window.clearInterval(pollTimer);
       window.removeEventListener("focus", handleRefresh);
+      document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("splitmate:notifications-refresh", handleRefresh);
     };
   }, [fetchNotifications]);
@@ -479,6 +487,24 @@ export default function AppLayout({
                     <Download className="h-4 w-4" />
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (refreshingApp) return;
+                    setRefreshingApp(true);
+                    window.dispatchEvent(new Event("splitmate:expenses-updated"));
+                    window.dispatchEvent(new Event("splitmate:notifications-refresh"));
+                    void fetchNotifications(true).finally(() => {
+                      window.setTimeout(() => setRefreshingApp(false), 450);
+                    });
+                  }}
+                  aria-label="Refresh app data"
+                  title="Refresh"
+                  className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#0f2924] shadow-2xs transition hover:bg-slate-100 lg:h-9 lg:w-9 lg:border-0 lg:bg-transparent lg:shadow-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 lg:dark:bg-transparent lg:dark:hover:bg-zinc-800 cursor-pointer"
+                >
+                  <RefreshCw className={`h-4 w-4 lg:h-4.5 lg:w-4.5 ${refreshingApp ? "animate-spin" : ""}`} />
+                </button>
 
                 <button
                   type="button"
