@@ -655,15 +655,44 @@ export default function GroupDetailsPage() {
   }, [membersList, settlementsList]);
 
   const pendingTransfers = useMemo(() => {
-    const debtors = membersList
-      .filter((m) => m.netBalance < -0.009)
-      .map((m) => ({ id: m.id, name: m.name, amount: Math.abs(m.netBalance) }))
-      .sort((a, b) => b.amount - a.amount);
+    const memberById = new Map(membersList.map((m) => [m.id, m]));
+    const pairNet: Record<string, Record<string, number>> = {};
 
-    const creditors = membersList
-      .filter((m) => m.netBalance > 0.009)
-      .map((m) => ({ id: m.id, name: m.name, upiId: m.upiId, amount: m.netBalance }))
-      .sort((a, b) => b.amount - a.amount);
+    const addPairDelta = (fromId: string, toId: string, delta: number) => {
+      if (!fromId || !toId || fromId === toId || Math.abs(delta) < 0.0001) return;
+      if (!pairNet[fromId]) pairNet[fromId] = {};
+      if (!pairNet[toId]) pairNet[toId] = {};
+      pairNet[fromId][toId] = (pairNet[fromId][toId] || 0) + delta;
+      pairNet[toId][fromId] = (pairNet[toId][fromId] || 0) - delta;
+    };
+
+    expensesList.forEach((exp) => {
+      const total = exp.totalAmount;
+      if (total <= 0) return;
+      const payers =
+        exp.payers.length > 0
+          ? exp.payers
+          : [{ memberId: exp.paidById, memberName: exp.paidByName, amount: total }];
+
+      payers.forEach((payer) => {
+        const payerRatio = payer.amount / total;
+        exp.splits.forEach((split) => {
+          if (split.memberId !== payer.memberId && split.amount > 0) {
+            addPairDelta(split.memberId, payer.memberId, split.amount * payerRatio);
+          }
+        });
+      });
+    });
+
+    settlementsList.forEach((s) => {
+      const fromId =
+        s.fromId || membersList.find((m) => m.name === s.from)?.id || "";
+      const toId =
+        s.toId || membersList.find((m) => m.name === s.to)?.id || "";
+      if (fromId && toId && s.amount > 0) {
+        addPairDelta(fromId, toId, -s.amount);
+      }
+    });
 
     const list: Array<{
       id: string;
@@ -675,32 +704,31 @@ export default function GroupDetailsPage() {
       amount: number;
     }> = [];
 
-    let i = 0;
-    let j = 0;
-    while (i < debtors.length && j < creditors.length) {
-      const pay = Math.min(debtors[i].amount, creditors[j].amount);
-      if (pay > 0.009) {
-        const fromId = debtors[i].id;
-        const toId = creditors[j].id;
-        if (!currentUserMemberId || fromId === currentUserMemberId || toId === currentUserMemberId) {
-          list.push({
-            id: `${fromId}_${toId}`,
-            fromId,
-            fromName: debtors[i].name,
-            toId,
-            toName: creditors[j].name,
-            toUpi: creditors[j].upiId,
-            amount: Math.round(pay * 100) / 100,
-          });
+    Object.entries(pairNet).forEach(([fromId, targets]) => {
+      Object.entries(targets).forEach(([toId, amount]) => {
+        const rounded = Math.round(amount * 100) / 100;
+        if (rounded > 0.009) {
+          if (!currentUserMemberId || fromId === currentUserMemberId || toId === currentUserMemberId) {
+            const fromMember = memberById.get(fromId);
+            const toMember = memberById.get(toId);
+            if (fromMember && toMember) {
+              list.push({
+                id: `${fromId}_${toId}`,
+                fromId,
+                fromName: fromMember.name,
+                toId,
+                toName: toMember.name,
+                toUpi: toMember.upiId,
+                amount: rounded,
+              });
+            }
+          }
         }
-      }
-      debtors[i].amount -= pay;
-      creditors[j].amount -= pay;
-      if (debtors[i].amount < 0.01) i++;
-      if (creditors[j].amount < 0.01) j++;
-    }
-    return list;
-  }, [membersList, currentUserMemberId]);
+      });
+    });
+
+    return list.sort((a, b) => b.amount - a.amount);
+  }, [membersList, expensesList, settlementsList, currentUserMemberId]);
 
   const filteredExpenses = useMemo(() => {
     const now = new Date();
@@ -1485,10 +1513,10 @@ export default function GroupDetailsPage() {
                     const isGiver = m.netBalance < -0.009;
                     const label = m.isCurrentUser ? `${m.name} (You)` : m.name;
                     const statusText = isReceiver
-                      ? `Will receive ${formatINR(m.netBalance, currencyCode)}`
+                      ? `+${formatINR(m.netBalance, currencyCode)}`
                       : isGiver
-                        ? `Needs to give ${formatINR(Math.abs(m.netBalance), currencyCode)}`
-                        : "Settled up";
+                        ? `-${formatINR(Math.abs(m.netBalance), currencyCode)}`
+                        : "Settled";
                     return (
                       <div key={m.id} className="flex flex-nowrap items-center justify-between gap-2 py-2 text-[13px]">
                         <div className="flex min-w-0 items-center gap-2">
@@ -1522,18 +1550,6 @@ export default function GroupDetailsPage() {
 
         {/* HORIZONTAL ACTION PILLS (NO SCROLLBAR) */}
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 lg:hidden">
-          <button
-            type="button"
-            onClick={() => setMobileTab("EXPENSES")}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
-              mobileTab === "EXPENSES"
-                ? "border-[#0f2924] bg-[#0f2924] text-white shadow-2xs dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950"
-                : "border-slate-200 bg-white text-[#0f2924] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
-            }`}
-          >
-            <Receipt className="h-3.5 w-3.5" />
-            <span>Expenses ({totalActivityCount})</span>
-          </button>
           <button
             type="button"
             onClick={() => setMobileTab("SETTLE")}
@@ -1670,15 +1686,6 @@ export default function GroupDetailsPage() {
                         </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleGenerateShareToken}
-                      disabled={generatingToken}
-                      className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 text-xs font-bold text-[#0f2924] shadow-2xs transition hover:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 cursor-pointer"
-                    >
-                      <Share2 className="h-3.5 w-3.5" />
-                      <span>Invite</span>
-                    </button>
                   </div>
 
                   <div className="flex-1 space-y-3 overflow-y-auto pb-4 lg:overflow-visible lg:pb-0">
@@ -1892,10 +1899,10 @@ export default function GroupDetailsPage() {
                                   }`}
                                 >
                                   {m.netBalance > 0.009
-                                    ? `Will receive ${formatINR(m.netBalance, currencyCode)}`
+                                    ? `+${formatINR(m.netBalance, currencyCode)}`
                                     : m.netBalance < -0.009
-                                      ? `Needs to give ${formatINR(Math.abs(m.netBalance), currencyCode)}`
-                                      : "Settled up"}
+                                      ? `-${formatINR(Math.abs(m.netBalance), currencyCode)}`
+                                      : "Settled"}
                                 </span>
                                 {canRemove && (
                                   <button
@@ -1920,16 +1927,7 @@ export default function GroupDetailsPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={handleGenerateShareToken}
-                        disabled={generatingToken}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-4 text-xs font-bold text-[#0f2924] shadow-2xs hover:bg-[#e6f7f1] dark:border-zinc-700 dark:bg-zinc-900 dark:text-emerald-300 cursor-pointer"
-                      >
-                        <Share2 className="h-3.5 w-3.5" />
-                        Share Group Link
-                      </button>
+                    <div className="flex justify-end">
                       <button
                         type="button"
                         onClick={handleLeaveGroup}

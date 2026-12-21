@@ -147,9 +147,44 @@ export default function Expenses() {
   const isEditing = Boolean(editExpenseId);
   const hydratedEditRef = useRef<string>("");
 
-  const [groups, setGroups] = useState<GroupOption[]>([]);
-  const [groupId, setGroupId] = useState(initialGroupId);
-  const [loadingGroups, setLoadingGroups] = useState(true);
+  const [groups, setGroups] = useState<GroupOption[]>(() => {
+    try {
+      const cachedRaw = localStorage.getItem("splitmate_groups_cache_v1");
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((g: Record<string, unknown>) => ({
+            id: String(g.id ?? g._id ?? ""),
+            name: String(g.name ?? "Untitled Group"),
+            members: normalizeMembers(g.members),
+          }));
+        }
+      }
+      if (initialGroupId) {
+        const singleRaw = localStorage.getItem(`splitmate_group_cache:${initialGroupId}`);
+        if (singleRaw) {
+          const single = JSON.parse(singleRaw) as Record<string, unknown>;
+          if (single && single.id) {
+            return [
+              {
+                id: String(single.id),
+                name: String(single.name ?? "Group"),
+                members: normalizeMembers(single.members),
+              },
+            ];
+          }
+        }
+      }
+    } catch {
+      // ignore cache parse errors
+    }
+    return [];
+  });
+  const [groupId, setGroupId] = useState(() => {
+    if (initialGroupId) return initialGroupId;
+    return groups[0]?.id || "";
+  });
+  const [loadingGroups, setLoadingGroups] = useState(() => groups.length === 0);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -184,8 +219,8 @@ export default function Expenses() {
   const [percentMap, setPercentMap] = useState<Record<string, string>>({});
   const [sharesMap, setSharesMap] = useState<Record<string, string>>({});
 
-  const fetchGroups = useCallback(async () => {
-    setLoadingGroups(true);
+  const fetchGroups = useCallback(async (silent = false) => {
+    if (!silent) setLoadingGroups(true);
     try {
       const res = await fetch(`${API_BASE_URL}/api/v1/groups`, {
         headers: getAuthHeaders(),
@@ -204,20 +239,25 @@ export default function Expenses() {
       }));
       setGroups(mapped);
       if (mapped.length > 0) {
-        const chosen = mapped.find((g) => g.id === initialGroupId) || mapped[0];
-        setGroupId(chosen.id);
+        setGroupId((prev) => {
+          if (prev && mapped.some((g) => g.id === prev)) return prev;
+          const chosen = mapped.find((g) => g.id === initialGroupId) || mapped[0];
+          return chosen.id;
+        });
       }
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : "Failed to load your groups.",
-      );
+      if (!silent) {
+        setErrorMessage(
+          err instanceof Error ? err.message : "Failed to load your groups.",
+        );
+      }
     } finally {
-      setLoadingGroups(false);
+      if (!silent) setLoadingGroups(false);
     }
   }, [initialGroupId]);
 
   useEffect(() => {
-    void fetchGroups();
+    void fetchGroups(groups.length > 0);
   }, [fetchGroups]);
 
   const selectedGroup = useMemo(
